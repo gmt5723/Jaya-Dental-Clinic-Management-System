@@ -1,7 +1,8 @@
 # Jaya Dental Clinic — Comprehensive Clinic Management Platform & Secure Patient Portal
 
 **Chief Dental Surgeon:** Dr. K. Rama Lakshmi, BDS, MDS (Reg. No: 3929)  
-**Location:** 21, Arya Gowda Road, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu - 600033  
+**Location:** 21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu 600033  
+**Google Maps Directions:** [Click for Turn-by-Turn Directions](https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033)  
 **Official Clinic Contact:** Dentistrama@gmail.com | +91 98840 65060  
 
 ---

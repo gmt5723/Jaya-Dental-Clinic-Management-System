@@ -177,17 +177,24 @@ const portal = {
                 <span class="text-xs text-rose-200 font-mono">${p.id}</span>
               </div>
               <h1 class="text-2xl font-black tracking-tight text-white">Welcome, ${p.name}</h1>
-              <p class="text-xs text-rose-100">
-                Dr. K. Rama Lakshmi, BDS • Jaya Dental Clinic, West Mambalam, Chennai • Helpline: <a href="tel:9884065060" class="font-bold underline text-white">9884065060</a>
+              <p class="text-xs text-rose-100 flex items-center flex-wrap gap-x-2 gap-y-1">
+                <span>Dr. K. Rama Lakshmi, BDS, MDS • 21, Aryagowda Rd, West Mambalam, Chennai 600033</span>
+                <span>• Helpline: <a href="tel:9884065060" class="font-bold underline text-white">9884065060</a></span>
               </p>
             </div>
           </div>
 
-          <div class="flex items-center space-x-3">
+          <div class="flex items-center space-x-2 sm:space-x-3">
+            <a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" 
+               target="_blank" rel="noopener noreferrer"
+               class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white transition-colors shadow-sm flex items-center space-x-1.5 border border-white/20">
+              <i data-lucide="navigation" class="w-4 h-4 text-rose-300"></i>
+              <span class="hidden sm:inline">Directions</span>
+            </a>
             <button onclick="portal.openBookAppointmentModal()" 
                     class="px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors shadow-sm flex items-center space-x-1.5">
               <i data-lucide="calendar-plus" class="w-4 h-4"></i>
-              <span>Book Appointment</span>
+              <span>Book Visit</span>
             </button>
             <button onclick="portal.logout()" 
                     class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center space-x-1 border border-white/10">
@@ -355,6 +362,31 @@ const portal = {
 
         </div>
 
+        <!-- Clinic Location & Maps Directions Card -->
+        <div class="bg-gradient-to-br from-rose-50 via-white to-maroon-50/40 rounded-3xl p-5 border border-maroon-200/80 shadow-xs flex items-center justify-between flex-wrap gap-4">
+          <div class="flex items-center space-x-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-maroon-700 text-white flex items-center justify-center shrink-0 shadow-md">
+              <i data-lucide="map-pin" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <div class="flex items-center space-x-2">
+                <span class="text-xs font-bold text-maroon-900">Clinic Location</span>
+                <span class="text-[10px] font-black bg-maroon-100 text-maroon-800 px-2 py-0.5 rounded-full">West Mambalam, Chennai</span>
+              </div>
+              <p class="text-xs font-medium text-stone-700 mt-0.5">
+                21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu 600033
+              </p>
+              <p class="text-[11px] text-stone-500">Helpline: <strong class="text-stone-800">9884065060</strong> • Email: Dentistrama@gmail.com</p>
+            </div>
+          </div>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" 
+             target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-maroon-800 hover:bg-maroon-900 text-white text-xs font-bold shadow-md transition-all">
+            <i data-lucide="navigation" class="w-4 h-4 text-rose-300"></i>
+            <span>Get Directions on Google Maps</span>
+          </a>
+        </div>
+
         <!-- Follow-up Care Reminder Alert Banner (if any) -->
         ${data.followUps.length > 0 ? `
           <div class="bg-mint-50/80 rounded-3xl p-5 border border-mint-200 text-xs space-y-2">
@@ -421,6 +453,12 @@ const portal = {
                     <div class="text-[11px] text-stone-400">${apt.doctor} • 30 mins</div>
                   </div>
                   <div class="flex items-center space-x-2">
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" 
+                       target="_blank" rel="noopener noreferrer"
+                       class="px-3 py-1.5 rounded-lg font-bold bg-maroon-50 text-maroon-800 hover:bg-maroon-100 flex items-center space-x-1 border border-maroon-200">
+                      <i data-lucide="navigation" class="w-3.5 h-3.5 text-maroon-600"></i>
+                      <span>Directions</span>
+                    </a>
                     <button onclick="portal.openRescheduleRequestModal('${apt.id}')" 
                             class="px-3 py-1.5 rounded-lg font-bold bg-stone-100 text-stone-700 hover:bg-stone-200">
                       Request Reschedule

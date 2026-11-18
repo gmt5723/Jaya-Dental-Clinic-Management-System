@@ -15,9 +15,9 @@ const pdfGen = {
             <h1 class="text-2xl font-black tracking-tight text-emerald-900 uppercase">Jaya Dental Clinic</h1>
             <p class="text-sm font-bold text-stone-700">Dr. K. Rama Lakshmi, <span class="text-xs font-normal">B.D.S. (Reg. No: 3929)</span></p>
             <p class="text-xs text-stone-500">Tamil Nadu Dental Council Reg. No: 3929</p>
-            <p class="text-xs text-stone-600 mt-1">21, Arya Gowda Road, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai - 600033</p>
+            <p class="text-xs text-stone-600 mt-1">21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu 600033</p>
             <p class="text-xs text-stone-600">Email: <strong>Dentistrama@gmail.com</strong> • Phone / WhatsApp: <strong>9884065060</strong></p>
-            <p class="text-[10px] text-maroon-800 font-semibold mt-0.5">Equipped with Helios 3D Intraoral Scanner • SOL Diode Laser • Genoray Papaya OPG</p>
+            <p class="text-[10px] text-maroon-800 font-semibold mt-0.5">Google Maps: <a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" target="_blank" class="underline text-emerald-800">Get Directions</a> • Equipped with Helios 3D Scanner • SOL Laser • Genoray OPG</p>
           </div>
           <div class="text-right">
             <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-900 font-bold text-xs uppercase tracking-wider rounded">
@@ -153,7 +153,8 @@ const pdfGen = {
             <h1 class="text-xl font-black text-emerald-900 uppercase">Jaya Dental Clinic</h1>
             <p class="text-xs font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS, MDS</p>
             <p class="text-xs text-stone-500">Email: Dentistrama@gmail.com • Phone: 9884065060</p>
-            <p class="text-[10px] text-stone-400">21, Arya Gowda Road, West Mambalam, Chennai - 600033 • Razorpay Verified</p>
+            <p class="text-[10px] text-stone-500">21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu 600033</p>
+            <p class="text-[10px] text-emerald-800 font-medium"><a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" target="_blank" class="underline">Google Maps Directions</a> • Razorpay Verified</p>
           </div>
           <div class="text-right">
             <span class="px-3 py-1 bg-emerald-100 text-emerald-900 font-bold text-xs uppercase rounded">
@@ -217,7 +218,7 @@ const pdfGen = {
           <div>
             <h1 class="text-xl font-black text-emerald-900 uppercase">Jaya Dental Clinic</h1>
             <p class="text-xs font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS, MDS • Clinical Examination Report</p>
-            <p class="text-xs text-stone-500">Dentistrama@gmail.com • 9884065060 • West Mambalam, Chennai</p>
+            <p class="text-xs text-stone-500">Dentistrama@gmail.com • 9884065060 • 21, Aryagowda Rd, West Mambalam, Chennai 600033</p>
           </div>
           <div class="text-right text-xs text-stone-600">
             <div>Chart Version: <strong>V${chart.version || 1}</strong></div>

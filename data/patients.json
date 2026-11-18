@@ -16,8 +16,8 @@
     "portalOptOut": false,
     "pin": "123456",
     "createdAt": "2026-11-18T10:00:00Z",
-    "updatedAt": "2026-11-18T06:34:13.509Z",
-    "lastLogin": "2026-11-18T06:34:13.498Z"
+    "updatedAt": "2026-11-18T06:49:29.336Z",
+    "lastLogin": "2026-11-18T06:50:53.726Z"
   },
   {
     "id": "JDC-PAT-1002",
@@ -114,5 +114,24 @@
     "pin": "123456",
     "createdAt": "2026-11-18T06:34:13.567Z",
     "updatedAt": "2026-11-18T06:34:13.571Z"
+  },
+  {
+    "id": "JDC-PAT-1007",
+    "name": "OptOut Test Patient",
+    "phone": "+91 98765 21099",
+    "email": "",
+    "dob": "",
+    "age": 0,
+    "gender": "Other",
+    "bloodGroup": "",
+    "address": "",
+    "emergencyContactName": "",
+    "emergencyContactPhone": "",
+    "medicalAlerts": "None recorded",
+    "communicationConsent": true,
+    "portalOptOut": true,
+    "pin": "123456",
+    "createdAt": "2026-11-18T06:49:29.389Z",
+    "updatedAt": "2026-11-18T06:49:29.392Z"
   }
 ]

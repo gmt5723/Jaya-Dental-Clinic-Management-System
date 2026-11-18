@@ -473,8 +473,9 @@ const app = {
             <img src="${equip.img}" alt="${equip.title}" class="max-h-full max-w-full object-contain">
           </div>
           <p class="text-stone-700 leading-relaxed font-medium">${equip.desc}</p>
-          <div class="p-2.5 bg-maroon-50 rounded-xl text-maroon-900 text-[11px] font-semibold border border-maroon-200">
-            Equipped at Jaya Dental Clinic, West Mambalam, Chennai • Helpline: 9884065060
+          <div class="p-2.5 bg-maroon-50 rounded-xl text-maroon-900 text-[11px] font-semibold border border-maroon-200 flex items-center justify-between flex-wrap gap-2">
+            <span>21, Aryagowda Rd, West Mambalam, Chennai 600033 • Helpline: 9884065060</span>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" target="_blank" class="underline font-bold text-maroon-800">Directions →</a>
           </div>
         </div>
       `,

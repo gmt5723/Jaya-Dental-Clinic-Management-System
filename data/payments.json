@@ -28,5 +28,35 @@
     "notes": "Settlement via Razorpay (pay_test_rzp_9884065060)",
     "receivedBy": "Dr. K. Rama Lakshmi",
     "status": "Completed"
+  },
+  {
+    "id": "PAY-569367-437",
+    "receiptNumber": "JDC-RCPT-9367",
+    "invoiceId": "INV-569364-604",
+    "patientId": "JDC-PAT-1003",
+    "patientName": "Priya Rao",
+    "paymentDate": "2026-11-18T06:49:29.367Z",
+    "amount": 2000,
+    "paymentMethod": "UPI",
+    "referenceNumber": "REF-743050",
+    "notes": "Test settlement",
+    "receivedBy": "Dr. K. Rama Lakshmi",
+    "status": "Completed"
+  },
+  {
+    "id": "PAY-569404-173",
+    "receiptNumber": "JDC-RCPT-9404",
+    "invoiceId": "INV-569400-534",
+    "patientId": "JDC-PAT-1001",
+    "patientName": "Ananya Sharma",
+    "paymentDate": "2026-11-18T06:49:29.404Z",
+    "amount": 3500,
+    "paymentMethod": "Razorpay UPI (Google Pay)",
+    "referenceNumber": "pay_test_rzp_9884065060",
+    "orderId": "order_mwlrgtvenjhz5u",
+    "gateway": "Razorpay Payment Gateway",
+    "notes": "Settlement via Razorpay (pay_test_rzp_9884065060)",
+    "receivedBy": "Dr. K. Rama Lakshmi",
+    "status": "Completed"
   }
 ]
