@@ -16,8 +16,8 @@
     "portalOptOut": false,
     "pin": "123456",
     "createdAt": "2026-08-10T10:30:00Z",
-    "updatedAt": "2026-11-18T04:29:51.489Z",
-    "lastLogin": "2026-11-18T04:29:51.477Z"
+    "updatedAt": "2026-11-18T05:27:03.545Z",
+    "lastLogin": "2026-11-18T05:38:21.157Z"
   },
   {
     "id": "JDC-PAT-1002",
@@ -93,6 +93,6 @@
     "portalOptOut": true,
     "pin": "123456",
     "createdAt": "2026-07-15T10:00:00Z",
-    "updatedAt": "2026-11-18T04:29:51.536Z"
+    "updatedAt": "2026-11-18T05:27:03.592Z"
   }
 ]

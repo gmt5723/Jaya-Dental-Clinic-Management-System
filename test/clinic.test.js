@@ -301,7 +301,53 @@ async function runTests() {
     assert.ok(dispatchRes.body.log.failureReason.includes('opted out'));
   });
 
-  // 12. Persistent Storage Integrity
+  // 12. Razorpay Payment Gateway Integration
+  await asyncTest('Billing & Razorpay: System creates Razorpay order and verifies payment to settle invoice', async () => {
+    // 1. Create an invoice to pay
+    const invRes = await makeRequest('POST', '/api/invoices', {
+      patientId: 'JDC-PAT-1001',
+      items: [{ description: 'Helios 3D Digital Scan & Consultation', toothNumber: '16', quantity: 1, unitPrice: 3500 }],
+      discount: 0
+    });
+    assert.strictEqual(invRes.status, 200);
+    const invoiceId = invRes.body.invoice.id;
+
+    // 2. Initiate Razorpay order
+    const orderRes = await makeRequest('POST', '/api/payments/razorpay/create-order', {
+      invoiceId,
+      patientId: 'JDC-PAT-1001',
+      amount: 3500
+    });
+    assert.strictEqual(orderRes.status, 200);
+    assert.strictEqual(orderRes.body.success, true);
+    assert.ok(orderRes.body.orderId.startsWith('order_'));
+    assert.strictEqual(orderRes.body.amount, 350000); // 3500 in paise
+    assert.strictEqual(orderRes.body.currency, 'INR');
+
+    // 3. Verify Razorpay payment
+    const verifyRes = await makeRequest('POST', '/api/payments/razorpay/verify', {
+      invoiceId,
+      patientId: 'JDC-PAT-1001',
+      amount: 3500,
+      razorpay_order_id: orderRes.body.orderId,
+      razorpay_payment_id: 'pay_test_rzp_9884065060',
+      razorpay_signature: 'sig_valid_test_signature',
+      paymentMethod: 'Razorpay UPI (Google Pay)'
+    });
+
+    assert.strictEqual(verifyRes.status, 200);
+    assert.strictEqual(verifyRes.body.success, true);
+    assert.ok(verifyRes.body.payment.receiptNumber.startsWith('JDC-RCPT-'));
+    assert.strictEqual(verifyRes.body.payment.referenceNumber, 'pay_test_rzp_9884065060');
+
+    // 4. Verify Invoice settled
+    const invCheck = await makeRequest('GET', '/api/invoices?patientId=JDC-PAT-1001');
+    const targetInv = invCheck.body.find(i => i.id === invoiceId);
+    assert.strictEqual(targetInv.status, 'Paid');
+    assert.strictEqual(targetInv.balance, 0);
+  });
+
+  // 13. Persistent Storage Integrity
   test('Persistence: All data files exist and contain valid JSON in data directory', () => {
     const files = [
       'patients.json',

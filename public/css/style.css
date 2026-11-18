@@ -1,30 +1,39 @@
 /* Jaya Dental Clinic - Design System & Custom Styles
-   Palette: Premium white, ivory (#FAFBF9), mint (#10B981, #E6F7F0), sage green (#2E5A3E, #3E654C), slate (#1F2937, #4B5563)
+   Theme: Luxury Maroon & Burgundy Palette
+   Clinic Phone: 9884065060
+   Advanced Tech: Helios Intraoral Scanner, SOL Dental Laser, Genoray Papaya OPG
    Optimised for iPad touch targets (min 44px) and high-density retina displays
 */
 
 :root {
-  --primary-sage: #2E5A3E;
-  --primary-sage-light: #417353;
-  --primary-sage-dark: #1E3B29;
-  --mint-accent: #10B981;
-  --mint-light: #E8F5E9;
-  --mint-soft: #D1FAE5;
-  --ivory-bg: #F9FAF8;
-  --ivory-surface: #FFFFFF;
-  --card-border: #E5E7EB;
+  --maroon-primary: #800020;      /* Classic Deep Maroon / Burgundy */
+  --maroon-dark: #4A0E1C;         /* Dark Rich Maroon */
+  --maroon-deep: #350812;         /* Deepest Wine */
+  --maroon-light: #9B1B3A;        /* Crimson Maroon Accent */
+  --maroon-soft: #FDF2F4;         /* Soft Pastel Rose-Maroon Tint */
+  --maroon-border: #F0CCD3;       /* Delicate Border */
+  --ivory-card: #FFFFFF;          /* Pure Crisp Card Surface */
+  --ivory-surface: #FAFAF8;       /* Subtle Warm Ivory */
   --text-dark: #1F2937;
   --text-muted: #4B5563;
+  --mint-accent: #10B981;
+  --sage-accent: #2E5A3E;
 }
 
 body {
-  background-color: var(--ivory-bg);
+  background-color: var(--maroon-dark);
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(128, 0, 32, 0.4) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(91, 20, 38, 0.5) 0%, transparent 40%),
+    linear-gradient(180deg, #420A17 0%, #4A0E1C 50%, #350812 100%);
+  background-attachment: fixed;
   color: var(--text-dark);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  min-height: 100vh;
 }
 
-/* iPad Touch Target Rules */
+/* iPad Touch Target Rules (Min 44x44px) */
 button, select, input, .touch-target {
   min-height: 44px;
   min-width: 44px;
@@ -37,14 +46,14 @@ button, select, input, .touch-target {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: rgba(74, 14, 28, 0.2);
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgba(128, 0, 32, 0.5);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #800020;
 }
 
 /* Odontogram Tooth Card */
@@ -56,16 +65,16 @@ button, select, input, .touch-target {
   transform: scale(0.96);
 }
 .tooth-card.selected {
-  outline: 3px solid #10B981;
+  outline: 3px solid #800020;
   outline-offset: 2px;
-  box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 10px 20px -3px rgba(128, 0, 32, 0.35);
 }
 
 /* Tooth Condition Badges */
 .cond-badge-HLT { background-color: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
 .cond-badge-CAR { background-color: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
 .cond-badge-FIL { background-color: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
-.cond-badge-RCT { background-color: #F5F3FF; color: #5B21B6; border: 1px solid #DDD6FE; }
+.cond-badge-RCT { background-color: #FDF2F4; color: #800020; border: 1px solid #F3C9D2; }
 .cond-badge-CRN { background-color: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
 .cond-badge-BRG { background-color: #F0FDFA; color: #115E59; border: 1px solid #99F6E4; }
 .cond-badge-MIS { background-color: #F3F4F6; color: #374151; border: 1px solid #D1D5DB; }
@@ -80,10 +89,33 @@ button, select, input, .touch-target {
   cursor: pointer;
 }
 .tooth-surface:hover {
-  opacity: 0.8;
+  opacity: 0.85;
 }
 .tooth-surface.active {
-  fill: #EF4444 !important;
+  fill: #800020 !important;
+}
+
+/* Equipment Showcase Tag */
+.equip-pill {
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+}
+.equip-pill:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Razorpay Integration Button */
+.btn-razorpay {
+  background: linear-gradient(135deg, #0C2340 0%, #07172C 50%, #800020 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(12, 35, 64, 0.35);
+  transition: all 0.2s ease;
+}
+.btn-razorpay:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(12, 35, 64, 0.45);
 }
 
 /* Print Stylesheet for Invoices, Estimates, and Dental Charts */

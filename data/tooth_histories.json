@@ -84,5 +84,23 @@
     "clinicalNotes": "Class II DO restoration margins sound.",
     "followUpInfo": "",
     "recordedBy": "Dr. K. Rama Lakshmi"
+  },
+  {
+    "id": "THIST-623549-601",
+    "patientId": "JDC-PAT-1003",
+    "toothNumber": "24",
+    "date": "2026-11-18T05:27:03.549Z",
+    "condition": "Existing Filling",
+    "conditionCode": "OBS",
+    "surfaces": [
+      "distal",
+      "occlusal"
+    ],
+    "diagnosis": "Composite restoration intact",
+    "treatmentRecommended": "Routine observation",
+    "treatmentPerformed": "Composite polishing",
+    "clinicalNotes": "Class II DO restoration margins sound.",
+    "followUpInfo": "",
+    "recordedBy": "Dr. K. Rama Lakshmi"
   }
 ]

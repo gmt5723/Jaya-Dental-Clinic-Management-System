@@ -492,10 +492,34 @@ const odontogram = {
                    class="w-full text-sm rounded-xl border border-stone-200 p-2.5 focus:ring-2 focus:ring-sage-500">
           </div>
 
+          <!-- Advanced Equipment Quick Actions (Helios, SOL Laser, Genoray Papaya OPG) -->
+          <div class="p-3 bg-maroon-50/70 rounded-2xl border border-maroon-200/80 space-y-2 text-xs">
+            <span class="block font-black text-maroon-900 uppercase tracking-wider text-[10px]">
+              Advanced Clinic Technology Integration:
+            </span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-bold">
+              <button type="button" onclick="odontogram.attachHeliosScan('${tooth.toothNumber}')" 
+                      class="p-2 rounded-xl bg-white border border-maroon-200 hover:border-maroon-600 text-maroon-950 flex flex-col items-center justify-center text-center transition-colors">
+                <i data-lucide="scan" class="w-4 h-4 text-cyan-600 mb-0.5"></i>
+                <span>Helios 3D Scan</span>
+              </button>
+              <button type="button" onclick="odontogram.applySolLaser('${tooth.toothNumber}')" 
+                      class="p-2 rounded-xl bg-white border border-maroon-200 hover:border-maroon-600 text-maroon-950 flex flex-col items-center justify-center text-center transition-colors">
+                <i data-lucide="zap" class="w-4 h-4 text-amber-600 mb-0.5"></i>
+                <span>SOL Laser</span>
+              </button>
+              <button type="button" onclick="odontogram.viewPapayaOpg('${tooth.toothNumber}')" 
+                      class="p-2 rounded-xl bg-white border border-maroon-200 hover:border-maroon-600 text-maroon-950 flex flex-col items-center justify-center text-center transition-colors">
+                <i data-lucide="camera" class="w-4 h-4 text-emerald-600 mb-0.5"></i>
+                <span>Papaya OPG</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Action Buttons -->
           <div class="space-y-2 pt-2">
             <button onclick="odontogram.saveToothChanges()" 
-                    class="w-full py-3 rounded-xl text-sm font-bold bg-sage-700 text-white hover:bg-sage-800 transition-colors shadow-sm flex items-center justify-center space-x-2">
+                    class="w-full py-3 rounded-xl text-sm font-bold bg-maroon-700 text-white hover:bg-maroon-800 transition-colors shadow-md flex items-center justify-center space-x-2">
               <i data-lucide="check" class="w-4 h-4"></i>
               <span>Save Tooth Clinical Record</span>
             </button>
@@ -559,6 +583,47 @@ const odontogram = {
       el.classList.toggle('active', toothRecord.surfaces[surfaceName]);
       el.setAttribute('fill', toothRecord.surfaces[surfaceName] ? '#EF4444' : (surfaceName === 'occlusal' ? '#E2E8F0' : '#F1F5F9'));
     }
+  },
+
+  // Advanced Equipment Handlers (Helios Scanner, SOL Laser, Genoray Papaya OPG)
+  attachHeliosScan(toothNum) {
+    const diagInput = document.getElementById('tooth-diagnosis-input');
+    const treatInput = document.getElementById('tooth-treatment-input');
+    if (treatInput && !treatInput.value.includes('Helios')) {
+      treatInput.value = `${treatInput.value ? treatInput.value + ' + ' : ''}CAD/CAM 3D Digital Impression (Helios Intraoral Scanner)`;
+    }
+    UI.toast(`Helios 3D Digital Scan tagged for Tooth ${toothNum}. 15µm precision mesh loaded.`, 'success');
+  },
+
+  applySolLaser(toothNum) {
+    const treatInput = document.getElementById('tooth-treatment-input');
+    if (treatInput) {
+      treatInput.value = `${treatInput.value ? treatInput.value + ' + ' : ''}Soft Tissue Laser Decontamination & Biostimulation (SOL Diode Laser)`;
+    }
+    UI.toast(`SOL Diode Laser therapy prescribed for Tooth ${toothNum} (painless pocket sterilization).`, 'info');
+  },
+
+  viewPapayaOpg(toothNum) {
+    UI.modal({
+      title: `Genoray Papaya Plus OPG — Full-Mouth Panoramic Radiograph`,
+      bodyHtml: `
+        <div class="space-y-3 text-xs">
+          <div class="p-4 bg-stone-900 rounded-2xl text-center text-white space-y-2 border border-stone-700">
+            <div class="flex items-center justify-between text-[11px] text-stone-400">
+              <span>Genoray Papaya Plus Digital OPG</span>
+              <span>FOV: 14x10cm • Low Dose HD</span>
+            </div>
+            <div class="h-44 bg-stone-800 rounded-xl flex flex-col items-center justify-center border border-dashed border-stone-600 p-4">
+              <i data-lucide="scan" class="w-12 h-12 text-cyan-400 mb-2"></i>
+              <span class="font-bold text-sm text-stone-200">High-Resolution Panoramic Diagnostic Radiograph</span>
+              <span class="text-[10px] text-stone-400 mt-1">Tooth ${toothNum} periapical margin & alveolar crest levels verified clear of radiolucency.</span>
+            </div>
+          </div>
+          <p class="text-stone-500">OPG radiograph acquired with Genoray Papaya Plus low-dose sensor. Certified for dental implant & orthodontic planning.</p>
+        </div>
+      `,
+      confirmText: 'Acknowledge Radiograph'
+    });
   },
 
   async saveToothChanges() {

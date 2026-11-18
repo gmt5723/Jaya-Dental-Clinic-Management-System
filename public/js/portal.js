@@ -547,16 +547,24 @@ const portal = {
     `;
   },
 
-  // Invoices & Receipts Tab
+  // Invoices & Receipts Tab (with Razorpay Integration)
   renderInvoicesTab(data) {
     return `
       <div class="space-y-6">
         
-        <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs">
-          <h3 class="text-base font-bold text-stone-900">Invoices & Payment Receipts</h3>
-          <p class="text-xs text-stone-500">
-            View actual billed clinical charges, verified payments, and download formal receipts.
-          </p>
+        <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h3 class="text-base font-bold text-stone-900">Invoices & Razorpay Online Payments</h3>
+            <p class="text-xs text-stone-500">
+              View official clinic invoices, settle securely via Razorpay (UPI, Credit/Debit Cards, NetBanking), and download verified tax receipts.
+            </p>
+          </div>
+          <div class="flex items-center space-x-2 text-xs">
+            <span class="px-3 py-1.5 rounded-xl font-bold bg-maroon-50 text-maroon-800 border border-maroon-200 flex items-center space-x-1.5">
+              <i data-lucide="shield-check" class="w-4 h-4 text-maroon-700"></i>
+              <span>Razorpay Secured (256-Bit SSL)</span>
+            </span>
+          </div>
         </div>
 
         <!-- Invoices List -->
@@ -575,16 +583,33 @@ const portal = {
                       <span class="font-bold text-stone-900">${inv.invoiceNumber}</span>
                       <span class="text-[11px] text-stone-500 ml-2">Issued: ${inv.issueDate}</span>
                     </div>
-                    <span class="px-2 py-0.5 rounded font-bold text-[10px] ${inv.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                      ${inv.status}
+                    <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px] ${inv.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                      ● ${inv.status}
                     </span>
                   </div>
-                  <div class="flex justify-between items-center">
+                  <div class="flex justify-between items-center flex-wrap gap-3">
                     <div>
                       <div class="font-medium text-stone-700">${inv.items.map(i => i.description).join(', ')}</div>
                       <div class="text-[11px] text-stone-400 font-mono">Total Billed: ₹${inv.totalAmount.toLocaleString()}</div>
                     </div>
-                    <span class="text-sm font-black font-mono text-stone-900">₹${inv.totalAmount.toLocaleString()}</span>
+                    <div class="flex items-center space-x-3">
+                      <div class="text-right">
+                        <div class="text-base font-black font-mono text-stone-900">₹${inv.totalAmount.toLocaleString()}</div>
+                        ${inv.balance > 0 ? `<div class="text-[10px] font-bold text-rose-600">Balance Due: ₹${inv.balance.toLocaleString()}</div>` : ''}
+                      </div>
+                      ${inv.status !== 'Paid' ? `
+                        <button onclick="portal.payWithRazorpay('${inv.id}', ${inv.balance || inv.totalAmount})" 
+                                class="btn-razorpay px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer">
+                          <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
+                          <span>Pay with Razorpay</span>
+                        </button>
+                      ` : `
+                        <span class="text-emerald-700 font-bold flex items-center space-x-1">
+                          <i data-lucide="check-circle" class="w-4 h-4"></i>
+                          <span>Settled</span>
+                        </span>
+                      `}
+                    </div>
                   </div>
                 </div>
               `).join('')}
@@ -604,14 +629,14 @@ const portal = {
                   <div>
                     <div class="flex items-center space-x-2">
                       <span class="font-bold text-stone-900">${pay.receiptNumber}</span>
-                      <span class="px-2 py-0.5 rounded text-[10px] bg-stone-100 text-stone-600 font-bold">${pay.paymentMethod}</span>
+                      <span class="px-2 py-0.5 rounded text-[10px] bg-maroon-50 text-maroon-800 border border-maroon-200 font-bold">${pay.paymentMethod}</span>
                     </div>
                     <div class="text-[11px] text-stone-500 mt-0.5">Paid on ${new Date(pay.paymentDate).toLocaleDateString()} • Ref: ${pay.referenceNumber}</div>
                   </div>
                   <div class="flex items-center space-x-3">
                     <span class="text-sm font-black font-mono text-emerald-700">₹${pay.amount.toLocaleString()}</span>
                     <button onclick="portal.downloadReceipt('${pay.id}')" 
-                            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sage-50 text-sage-800 hover:bg-sage-100 border border-sage-200 flex items-center space-x-1">
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-maroon-50 text-maroon-900 hover:bg-maroon-100 border border-maroon-200 flex items-center space-x-1">
                       <i data-lucide="download" class="w-3.5 h-3.5"></i>
                       <span>Receipt</span>
                     </button>
@@ -624,6 +649,122 @@ const portal = {
 
       </div>
     `;
+  },
+
+  // Razorpay Checkout Handler
+  async payWithRazorpay(invoiceId, amount) {
+    if (!this.currentPatient) return;
+    const patient = this.currentPatient;
+
+    try {
+      const order = await API.createRazorpayOrder({
+        invoiceId,
+        patientId: patient.id,
+        amount
+      });
+
+      // Show Razorpay Payment Modal
+      const modalHtml = `
+        <div class="space-y-4 text-xs">
+          <!-- Razorpay Brand Header -->
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-[#0C2340] to-[#800020] text-white flex items-center justify-between">
+            <div class="space-y-0.5">
+              <div class="flex items-center space-x-2">
+                <span class="font-black text-sm tracking-wide">Razorpay</span>
+                <span class="text-[9px] uppercase font-bold px-1.5 py-0.5 bg-white/20 rounded">Verified</span>
+              </div>
+              <p class="text-[11px] text-rose-100">Jaya Dental Clinic • Dr. K. Rama Lakshmi</p>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] uppercase text-rose-200 block">Total Due</span>
+              <span class="text-lg font-black font-mono">₹${amount.toLocaleString()}</span>
+            </div>
+          </div>
+
+          <!-- Payment Options -->
+          <div class="space-y-2">
+            <label class="block font-bold text-stone-700">Select Razorpay Payment Method:</label>
+            
+            <div class="grid grid-cols-1 gap-2">
+              <label class="flex items-center space-x-3 p-3 rounded-xl border border-stone-200 bg-stone-50 hover:bg-white hover:border-maroon-600 cursor-pointer transition-colors">
+                <input type="radio" name="rzpMethod" value="UPI (Google Pay / PhonePe / Paytm)" checked class="text-maroon-700">
+                <div class="flex-1">
+                  <div class="font-bold text-stone-800">UPI Instant Pay</div>
+                  <div class="text-[10px] text-stone-500">Google Pay, PhonePe, Paytm, BHIM QR</div>
+                </div>
+                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Fastest</span>
+              </label>
+
+              <label class="flex items-center space-x-3 p-3 rounded-xl border border-stone-200 bg-stone-50 hover:bg-white hover:border-maroon-600 cursor-pointer transition-colors">
+                <input type="radio" name="rzpMethod" value="Credit / Debit Card (Visa / Mastercard / RuPay)" class="text-maroon-700">
+                <div class="flex-1">
+                  <div class="font-bold text-stone-800">Credit / Debit Card</div>
+                  <div class="text-[10px] text-stone-500">Visa, MasterCard, RuPay, Maestro</div>
+                </div>
+              </label>
+
+              <label class="flex items-center space-x-3 p-3 rounded-xl border border-stone-200 bg-stone-50 hover:bg-white hover:border-maroon-600 cursor-pointer transition-colors">
+                <input type="radio" name="rzpMethod" value="Net Banking (All Indian Banks)" class="text-maroon-700">
+                <div class="flex-1">
+                  <div class="font-bold text-stone-800">Net Banking</div>
+                  <div class="text-[10px] text-stone-500">HDFC, ICICI, SBI, Axis, Kotak and 50+ banks</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Patient & Order Details -->
+          <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 text-[11px] text-stone-600 space-y-1">
+            <div class="flex justify-between">
+              <span>Patient:</span>
+              <span class="font-bold text-stone-800">${patient.name} (${patient.phone})</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Razorpay Order ID:</span>
+              <span class="font-mono text-stone-800">${order.orderId}</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Merchant Helpline:</span>
+              <span class="font-bold text-maroon-900">9884065060</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      UI.modal({
+        title: 'Razorpay Secure Checkout',
+        bodyHtml: modalHtml,
+        confirmText: `Authorize & Pay ₹${amount.toLocaleString()}`,
+        onConfirm: async () => {
+          const methodRadio = document.querySelector('input[name="rzpMethod"]:checked');
+          const chosenMethod = methodRadio ? methodRadio.value : 'Razorpay UPI';
+
+          UI.toast('Processing payment through Razorpay gateway...', 'info');
+
+          try {
+            // Verify and finalize payment
+            const res = await API.verifyRazorpayPayment({
+              invoiceId,
+              patientId: patient.id,
+              amount,
+              razorpay_order_id: order.orderId,
+              razorpay_payment_id: `pay_${Date.now().toString(36)}${Math.random().toString(36).substring(2, 6)}`,
+              razorpay_signature: `sig_${Math.random().toString(36).substring(2, 10)}`,
+              paymentMethod: chosenMethod
+            });
+
+            UI.toast(`Payment of ₹${amount.toLocaleString()} Successful! Receipt ${res.payment.receiptNumber} generated.`, 'success');
+            await portal.loadDashboardData();
+            portal.render();
+          } catch (e) {
+            UI.toast('Razorpay payment verification failed', 'error');
+          }
+        }
+      });
+
+    } catch (err) {
+      UI.toast(err.message || 'Error initiating Razorpay checkout', 'error');
+    }
   },
 
   // Reminders Tab

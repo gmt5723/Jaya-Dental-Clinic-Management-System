@@ -127,5 +127,86 @@
     "amountPaid": 2000,
     "balance": 0,
     "notes": ""
+  },
+  {
+    "id": "INV-623572-965",
+    "invoiceNumber": "JDC-INV-3572",
+    "patientId": "JDC-PAT-1003",
+    "patientName": "Priya Rao",
+    "treatmentPlanId": null,
+    "issueDate": "2026-11-18",
+    "dueDate": "2026-12-02",
+    "status": "Paid",
+    "sharedWithPatient": true,
+    "items": [
+      {
+        "description": "Scaling & Polishing",
+        "toothNumber": "General",
+        "quantity": 1,
+        "unitPrice": 2000,
+        "amount": 2000
+      }
+    ],
+    "subtotal": 2000,
+    "discount": 0,
+    "tax": 0,
+    "totalAmount": 2000,
+    "amountPaid": 2000,
+    "balance": 0,
+    "notes": ""
+  },
+  {
+    "id": "INV-623599-903",
+    "invoiceNumber": "JDC-INV-3599",
+    "patientId": "JDC-PAT-1001",
+    "patientName": "Ananya Sharma",
+    "treatmentPlanId": null,
+    "issueDate": "2026-11-18",
+    "dueDate": "2026-12-02",
+    "status": "Paid",
+    "sharedWithPatient": true,
+    "items": [
+      {
+        "description": "Helios 3D Digital Scan & Consultation",
+        "toothNumber": "16",
+        "quantity": 1,
+        "unitPrice": 3500,
+        "amount": 3500
+      }
+    ],
+    "subtotal": 3500,
+    "discount": 0,
+    "tax": 0,
+    "totalAmount": 3500,
+    "amountPaid": 3500,
+    "balance": 0,
+    "notes": ""
+  },
+  {
+    "id": "INV-266228-288",
+    "invoiceNumber": "JDC-INV-6228",
+    "patientId": "JDC-PAT-1001",
+    "patientName": "Ananya Sharma",
+    "treatmentPlanId": "TP-2026-001",
+    "issueDate": "2026-11-18",
+    "dueDate": "2026-12-02",
+    "status": "Unpaid",
+    "sharedWithPatient": true,
+    "items": [
+      {
+        "description": "Monolithic Multi-layer Zirconia Crown (CAD/CAM)",
+        "toothNumber": "16",
+        "quantity": 1,
+        "unitPrice": 11500,
+        "amount": 11500
+      }
+    ],
+    "subtotal": 11500,
+    "discount": 0,
+    "tax": 0,
+    "totalAmount": 11500,
+    "amountPaid": 0,
+    "balance": 11500,
+    "notes": "Procedure completed on 11/18/2026"
   }
 ]

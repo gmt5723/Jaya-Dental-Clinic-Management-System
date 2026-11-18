@@ -16,7 +16,8 @@ const pdfGen = {
             <p class="text-sm font-bold text-stone-700">Dr. K. Rama Lakshmi, <span class="text-xs font-normal">BDS, MDS (Prosthodontist & Implantologist)</span></p>
             <p class="text-xs text-stone-500">Reg. No: APDC/DENT/2012/8849</p>
             <p class="text-xs text-stone-600 mt-1">4th Floor, Lakshmi Dental Towers, Main Road, Kakinada, AP - 533001</p>
-            <p class="text-xs text-stone-600">Email: <strong>Dentistrama@gmail.com</strong> • Phone: <strong>+91 98765 43210</strong></p>
+            <p class="text-xs text-stone-600">Email: <strong>Dentistrama@gmail.com</strong> • Phone / WhatsApp: <strong>9884065060</strong></p>
+            <p class="text-[10px] text-maroon-800 font-semibold mt-0.5">Equipped with Helios 3D Intraoral Scanner • SOL Diode Laser • Genoray Papaya OPG</p>
           </div>
           <div class="text-right">
             <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-900 font-bold text-xs uppercase tracking-wider rounded">
@@ -151,8 +152,8 @@ const pdfGen = {
           <div>
             <h1 class="text-xl font-black text-emerald-900 uppercase">Jaya Dental Clinic</h1>
             <p class="text-xs font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS, MDS</p>
-            <p class="text-xs text-stone-500">Email: Dentistrama@gmail.com • Phone: +91 98765 43210</p>
-            <p class="text-xs text-stone-500">Main Road, Kakinada, AP - 533001</p>
+            <p class="text-xs text-stone-500">Email: Dentistrama@gmail.com • Phone: 9884065060</p>
+            <p class="text-[10px] text-stone-400">Main Road, Kakinada, AP - 533001 • Razorpay Gateway Verified</p>
           </div>
           <div class="text-right">
             <span class="px-3 py-1 bg-emerald-100 text-emerald-900 font-bold text-xs uppercase rounded">

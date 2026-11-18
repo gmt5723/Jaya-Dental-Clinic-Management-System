@@ -96,5 +96,61 @@
     "failureReason": "Patient has opted out of non-essential communications.",
     "content": "Non essential recall notice",
     "providerResponse": "Suppressed by Opt-Out preference"
+  },
+  {
+    "id": "NOTIF-623556-282",
+    "patientId": "JDC-PAT-1002",
+    "patientName": "Rajesh Verma",
+    "recipient": "+91 98765 21002",
+    "channel": "In-App",
+    "type": "Treatment Estimate Shared",
+    "scheduledFor": "2026-11-18T05:27:03.556Z",
+    "sentAt": "2026-11-18T05:27:03.556Z",
+    "status": "Delivered",
+    "failureReason": null,
+    "content": "Estimate TP-2026-623555-187 (₹14,400) shared by Dr. K. Rama Lakshmi.",
+    "providerResponse": "Portal Notification Broadcast"
+  },
+  {
+    "id": "NOTIF-623589-582",
+    "patientId": "JDC-PAT-1001",
+    "patientName": "Ananya Sharma",
+    "recipient": "+91 98765 21001",
+    "channel": "WhatsApp",
+    "type": "Pending treatment reminders",
+    "scheduledFor": "2026-11-18T05:27:03.589Z",
+    "sentAt": null,
+    "status": "Cancelled",
+    "failureReason": "Duplicate reminder prevented: identical reminder was already delivered within the last 24 hours (Notif ID: NOTIF-191529-573).",
+    "content": "Reminder 1",
+    "providerResponse": "Suppressed by Deduplication Guard"
+  },
+  {
+    "id": "NOTIF-623596-420",
+    "patientId": "JDC-PAT-1005",
+    "patientName": "Smt. Lakshmi Devi",
+    "recipient": "+91 98765 21005",
+    "channel": "WhatsApp",
+    "type": "Routine dental check-ups",
+    "scheduledFor": "2026-11-18T05:27:03.596Z",
+    "sentAt": null,
+    "status": "Cancelled",
+    "failureReason": "Patient has opted out of non-essential communications.",
+    "content": "Non essential recall notice",
+    "providerResponse": "Suppressed by Opt-Out preference"
+  },
+  {
+    "id": "NOTIF-623606-549",
+    "patientId": "JDC-PAT-1001",
+    "patientName": "Ananya Sharma",
+    "recipient": "+91 98765 21001",
+    "channel": "In-App",
+    "type": "Payment Confirmation",
+    "scheduledFor": "2026-11-18T05:27:03.606Z",
+    "sentAt": "2026-11-18T05:27:03.606Z",
+    "status": "Delivered",
+    "failureReason": null,
+    "content": "Payment of ₹3,500 received via Razorpay. Tax receipt JDC-RCPT-3603 is now available in your portal.",
+    "providerResponse": "Razorpay Verified: pay_test_rzp_9884065060"
   }
 ]

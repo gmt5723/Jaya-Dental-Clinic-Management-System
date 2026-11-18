@@ -112,5 +112,43 @@
     "lastContactDate": null,
     "requiresContact": true,
     "channel": "WhatsApp"
+  },
+  {
+    "id": "FU-623585-270",
+    "patientId": "JDC-PAT-1001",
+    "patientName": "Ananya Sharma",
+    "patientPhone": "+91 98765 21001",
+    "patientEmail": "ananya.s@example.com",
+    "category": "Crown and bridge follow-up",
+    "intervalKey": "7_days",
+    "intervalDays": 7,
+    "treatmentReference": "Tooth 16 Zirconia Crown Occlusal Check",
+    "scheduledDate": "2026-11-25",
+    "status": "Upcoming",
+    "approvedByDoctor": true,
+    "approvalDate": "2026-11-18T05:27:03.585Z",
+    "notes": "Verify marginal integrity and absence of high points.",
+    "lastContactDate": null,
+    "requiresContact": true,
+    "channel": "WhatsApp"
+  },
+  {
+    "id": "FU-266233-433",
+    "patientId": "JDC-PAT-1001",
+    "patientName": "Ananya Sharma",
+    "patientPhone": "+91 98765 21001",
+    "patientEmail": "ananya.s@example.com",
+    "category": "Post-treatment review",
+    "intervalKey": "7_days",
+    "intervalDays": 7,
+    "treatmentReference": "Monolithic Multi-layer Zirconia Crown (CAD/CAM) (Tooth 16)",
+    "scheduledDate": "2026-11-25",
+    "status": "Upcoming",
+    "approvedByDoctor": true,
+    "approvalDate": "2026-11-18T05:37:46.233Z",
+    "notes": "Check post-op healing and bite comfort.",
+    "lastContactDate": null,
+    "requiresContact": true,
+    "channel": "WhatsApp"
   }
 ]

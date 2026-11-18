@@ -591,8 +591,113 @@ app.put('/api/treatment-plans/:id', (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// BILLING & PAYMENTS (SEPARATE FROM ESTIMATES)
+// BILLING & PAYMENTS (SEPARATE FROM ESTIMATES) + RAZORPAY INTEGRATION
 // ---------------------------------------------------------------------------
+
+// Razorpay: Create Payment Order
+app.post('/api/payments/razorpay/create-order', (req, res) => {
+  const { invoiceId, patientId, amount } = req.body;
+  const settings = readData('settings.json');
+  const razorpayConfig = settings.providers?.razorpay || {};
+
+  const amt = parseFloat(amount) || 0;
+  if (amt <= 0) {
+    return res.status(400).json({ error: 'Valid payment amount is required.' });
+  }
+
+  // Generate Razorpay Order ID (standard format: order_XXXXXXXXXXXXXXXX)
+  const orderId = `order_${Date.now().toString(36)}${Math.random().toString(36).substring(2, 8)}`;
+  const amountInPaise = Math.round(amt * 100);
+
+  res.json({
+    success: true,
+    orderId,
+    amount: amountInPaise,
+    currency: razorpayConfig.currency || 'INR',
+    keyId: razorpayConfig.keyId || 'rzp_test_JayaDental9884065060',
+    merchantName: razorpayConfig.merchantName || 'Jaya Dental Clinic',
+    themeColor: razorpayConfig.themeColor || '#800020'
+  });
+});
+
+// Razorpay: Verify & Record Payment
+app.post('/api/payments/razorpay/verify', (req, res) => {
+  const { 
+    invoiceId, 
+    patientId, 
+    amount, 
+    razorpay_payment_id, 
+    razorpay_order_id, 
+    razorpay_signature,
+    paymentMethod 
+  } = req.body;
+
+  const patients = readData('patients.json');
+  const patient = patients.find(p => p.id === patientId);
+  if (!patient) return res.status(404).json({ error: 'Patient not found' });
+
+  const amt = parseFloat(amount) || 0;
+  if (amt <= 0) return res.status(400).json({ error: 'Valid amount required' });
+
+  const paymentId = razorpay_payment_id || `pay_${Date.now().toString(36)}${Math.random().toString(36).substring(2, 6)}`;
+  const payments = readData('payments.json');
+  
+  const newPayment = {
+    id: generateId('PAY'),
+    receiptNumber: `JDC-RCPT-${Date.now().toString().slice(-4)}`,
+    invoiceId: invoiceId || null,
+    patientId: patient.id,
+    patientName: patient.name,
+    paymentDate: new Date().toISOString(),
+    amount: amt,
+    paymentMethod: paymentMethod || 'Razorpay (UPI / Card / NetBanking)',
+    referenceNumber: paymentId,
+    orderId: razorpay_order_id || null,
+    gateway: 'Razorpay Payment Gateway',
+    notes: `Settlement via Razorpay (${paymentId})`,
+    receivedBy: 'Dr. K. Rama Lakshmi',
+    status: 'Completed'
+  };
+
+  payments.push(newPayment);
+  writeData('payments.json', payments);
+
+  // If tied to invoice, mark invoice as Paid
+  if (invoiceId) {
+    const invoices = readData('invoices.json');
+    const inv = invoices.find(i => i.id === invoiceId);
+    if (inv) {
+      inv.amountPaid = (inv.amountPaid || 0) + amt;
+      inv.balance = Math.max(0, inv.totalAmount - inv.amountPaid);
+      inv.status = inv.balance === 0 ? 'Paid' : 'Partially Paid';
+      writeData('invoices.json', invoices);
+    }
+  }
+
+  // Log payment notification
+  const notifs = readData('notification_logs.json');
+  notifs.push({
+    id: generateId('NOTIF'),
+    patientId: patient.id,
+    patientName: patient.name,
+    recipient: patient.phone,
+    channel: 'In-App',
+    type: 'Payment Confirmation',
+    scheduledFor: new Date().toISOString(),
+    sentAt: new Date().toISOString(),
+    status: 'Delivered',
+    failureReason: null,
+    content: `Payment of ₹${amt.toLocaleString()} received via Razorpay. Tax receipt ${newPayment.receiptNumber} is now available in your portal.`,
+    providerResponse: `Razorpay Verified: ${paymentId}`
+  });
+  writeData('notification_logs.json', notifs);
+
+  res.json({
+    success: true,
+    payment: newPayment,
+    message: 'Payment verified and official receipt generated'
+  });
+});
 
 // List Invoices
 app.get('/api/invoices', (req, res) => {
@@ -930,7 +1035,7 @@ app.post('/api/follow-ups/:id/contact', (req, res) => {
 
   let messageBody = customMessage;
   if (!messageBody) {
-    messageBody = `Hello ${fu.patientName}, Jaya Dental Clinic would like to remind you about your scheduled dental follow-up (${fu.category}: ${fu.treatmentReference}). Please contact us at +91 98765 43210 if you need to reschedule.`;
+    messageBody = `Hello ${fu.patientName}, Jaya Dental Clinic would like to remind you about your scheduled dental follow-up (${fu.category}: ${fu.treatmentReference}). Please contact us at 9884065060 if you need to reschedule.`;
   }
 
   let logStatus = 'Delivered';

@@ -11,23 +11,31 @@
       theme: {
         extend: {
           colors: {
+            maroon: {
+              50: '#FDF2F4',
+              100: '#FBE4E8',
+              200: '#F6C9D1',
+              300: '#EE9EAE',
+              400: '#E46B84',
+              500: '#B82346',
+              600: '#9B1B3A',
+              700: '#800020', // Iconic Burgundy / Maroon
+              800: '#630018',
+              900: '#4A0E1C', // Dark Rich Wine Maroon
+              950: '#2E050F'
+            },
             sage: {
               50: '#F4F7F5',
               100: '#E6EFE9',
               200: '#C2D7CB',
-              500: '#4A7C59',
               600: '#3B6E4C',
               700: '#2E5A3E',
-              800: '#22442E',
-              900: '#183121',
             },
             mint: {
               50: '#F0FDF4',
               100: '#DCFCE7',
-              200: '#BBF7D0',
               500: '#10B981',
               600: '#059669',
-              700: '#047857',
             },
             ivory: {
               50: '#FDFDFB',
@@ -41,63 +49,67 @@
   </script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Razorpay Checkout SDK -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="bg-ivory-100 text-stone-800 antialiased min-h-screen flex flex-col">
+<body class="antialiased min-h-screen flex flex-col text-stone-800">
 
-  <!-- TOP HEADER -->
-  <header class="no-print bg-white/95 backdrop-blur border-b border-stone-200/80 sticky top-0 z-40 shadow-sm">
+  <!-- TOP HEADER (PREMIUM MAROON GLASSMORPHISM) -->
+  <header class="no-print bg-maroon-900/90 backdrop-blur-md border-b border-maroon-800/80 sticky top-0 z-40 shadow-xl text-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-20">
         
         <!-- Brand Identity -->
-        <div class="flex items-center space-x-3 cursor-pointer" onclick="app.switchView('doctor')">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sage-700 to-mint-500 flex items-center justify-center text-white shadow-md">
+        <div class="flex items-center space-x-3.5 cursor-pointer" onclick="app.switchView('doctor')">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-maroon-700 to-rose-500 flex items-center justify-center text-white shadow-lg border border-white/20">
             <!-- Dental Tooth Logo Icon -->
-            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2C8 2 6 4 6 7c0 2 1 3.5 1 5.5C7 16 5 18 5 21c0 .5.5 1 1 1s1-.5 1-1c0-2 1-3.5 2-4.5 1.5 1.5 2 2.5 3 2.5s1.5-1 3-2.5c1 1 2 2.5 2 4.5 0 .5.5 1 1 1s1-.5 1-1c0-3-2-5-2-8.5 0-2 1-3.5 1-5.5 0-3-2-5-6-5z"/>
             </svg>
           </div>
           <div>
             <div class="flex items-center space-x-2">
-              <span class="text-xl font-bold tracking-tight text-sage-900">Jaya Dental Clinic</span>
-              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-mint-100 text-mint-800 border border-mint-200">Kakinada</span>
+              <span class="text-xl font-black tracking-tight text-white">Jaya Dental Clinic</span>
+              <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/30 uppercase tracking-wider">Kakinada</span>
             </div>
-            <p class="text-xs font-medium text-stone-500">Dr. K. Rama Lakshmi, <span class="text-sage-600">BDS, MDS (Prosthodontist & Implantologist)</span></p>
+            <p class="text-xs font-medium text-rose-100/90">
+              Dr. K. Rama Lakshmi, <span class="text-rose-200 font-semibold">BDS, MDS (Prosthodontist & Implantologist)</span>
+            </p>
           </div>
         </div>
 
-        <!-- Navigation Tabs & Mode Switcher -->
-        <div class="flex items-center space-x-2 sm:space-x-3">
+        <!-- Mode Switcher & Direct Clinic Contact -->
+        <div class="flex items-center space-x-3">
           
           <!-- View Modes Switcher -->
-          <div class="bg-stone-100 p-1 rounded-xl flex items-center space-x-1 border border-stone-200">
+          <div class="bg-maroon-950/60 p-1 rounded-2xl flex items-center space-x-1 border border-maroon-700/60 shadow-inner">
             <button id="nav-btn-doctor" onclick="app.switchView('doctor')" 
-                    class="px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-2 bg-white text-sage-800 shadow-sm">
-              <i data-lucide="stethoscope" class="w-4 h-4 text-sage-600"></i>
+                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 bg-white text-maroon-900 shadow-md">
+              <i data-lucide="stethoscope" class="w-4 h-4 text-maroon-700"></i>
               <span class="hidden md:inline">Doctor Console</span>
             </button>
             <button id="nav-btn-portal" onclick="app.switchView('portal')" 
-                    class="px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-2 text-stone-600 hover:text-stone-900">
-              <i data-lucide="user-check" class="w-4 h-4 text-mint-600"></i>
+                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 text-rose-200 hover:text-white">
+              <i data-lucide="user-check" class="w-4 h-4 text-rose-400"></i>
               <span class="hidden md:inline">Patient Portal</span>
             </button>
             <button id="nav-btn-workflows" onclick="app.switchView('workflows')" 
-                    class="px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-1.5 text-stone-600 hover:text-stone-900">
-              <i data-lucide="git-merge" class="w-4 h-4 text-amber-600"></i>
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-1.5 text-rose-200 hover:text-white">
+              <i data-lucide="git-merge" class="w-4 h-4 text-amber-300"></i>
               <span class="hidden lg:inline">Workflows A-E</span>
             </button>
           </div>
 
-          <!-- Clinic Contact Quick Pill -->
-          <div class="hidden xl:flex items-center space-x-3 pl-3 border-l border-stone-200 text-xs text-stone-600">
-            <div class="flex items-center space-x-1 text-sage-700 font-medium">
-              <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+          <!-- Official Helpline: 9884065060 -->
+          <div class="hidden xl:flex items-center space-x-3 pl-3 border-l border-maroon-800 text-xs text-rose-100">
+            <a href="tel:9884065060" class="flex items-center space-x-1.5 font-bold hover:text-white transition-colors bg-white/10 px-3 py-1.5 rounded-xl border border-white/15">
+              <i data-lucide="phone-call" class="w-3.5 h-3.5 text-rose-300"></i>
+              <span>9884065060</span>
+            </a>
+            <div class="flex items-center space-x-1 text-rose-200 text-[11px]">
+              <i data-lucide="mail" class="w-3 h-3"></i>
               <span>Dentistrama@gmail.com</span>
-            </div>
-            <div class="flex items-center space-x-1 text-stone-500">
-              <i data-lucide="phone" class="w-3.5 h-3.5"></i>
-              <span>+91 98765 43210</span>
             </div>
           </div>
 
@@ -105,55 +117,84 @@
 
       </div>
     </div>
+
+    <!-- ADVANCED CLINIC TECHNOLOGY BAR (Helios Scanner, SOL Laser, Genoray Papaya OPG) -->
+    <div class="bg-maroon-950/80 border-t border-maroon-800/60 py-1.5 px-4 text-[11px]">
+      <div class="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-2 text-rose-200">
+        <div class="flex items-center space-x-2 font-semibold">
+          <span class="text-rose-400 uppercase tracking-widest text-[10px] font-black">Advanced Equipment:</span>
+          <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-white/10 text-white font-medium">
+            <i data-lucide="scan" class="w-3 h-3 text-cyan-300"></i>
+            <span>Intraoral Scanner (Helios 3D)</span>
+          </span>
+          <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-white/10 text-white font-medium">
+            <i data-lucide="zap" class="w-3 h-3 text-amber-300"></i>
+            <span>Dental Laser (SOL Diode)</span>
+          </span>
+          <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-white/10 text-white font-medium">
+            <i data-lucide="camera" class="w-3 h-3 text-emerald-300"></i>
+            <span>Genoray Papaya OPG (Panoramic 3D)</span>
+          </span>
+        </div>
+        <div class="flex items-center space-x-3 text-[10px] text-rose-300">
+          <span class="flex items-center space-x-1">
+            <i data-lucide="credit-card" class="w-3 h-3 text-rose-300"></i>
+            <span>Razorpay Online Payments Enabled</span>
+          </span>
+          <span class="hidden sm:inline">•</span>
+          <span>Helpline: <strong>9884065060</strong></span>
+        </div>
+      </div>
+    </div>
   </header>
 
-  <!-- MAIN APP CONTAINER -->
+  <!-- MAIN APP CONTAINER (RESTS ON MAROON BACKDROP WITH RADIANT ROUNDED CARDS) -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
     <!-- VIEW 1: DOCTOR CLINICAL MANAGEMENT CONSOLE -->
     <div id="view-doctor" class="space-y-6">
       
       <!-- Doctor Subnav Tabs -->
-      <div class="no-print flex items-center justify-between border-b border-stone-200/80 pb-3 flex-wrap gap-3">
-        <div class="flex items-center space-x-2 overflow-x-auto pb-1">
+      <div class="no-print bg-white/95 backdrop-blur-md rounded-2xl p-2.5 border border-maroon-200/50 shadow-lg flex items-center justify-between flex-wrap gap-3">
+        <div class="flex items-center space-x-2 overflow-x-auto pb-1 sm:pb-0">
           <button onclick="app.switchDoctorTab('chart')" id="doc-tab-chart"
-                  class="px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-2 bg-sage-700 text-white shadow-sm">
+                  class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 bg-maroon-700 text-white shadow-md">
             <i data-lucide="activity" class="w-4 h-4"></i>
             <span>Digital Dental Chart</span>
           </button>
           <button onclick="app.switchDoctorTab('treatment')" id="doc-tab-treatment"
-                  class="px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-2 bg-white text-stone-700 hover:bg-stone-50 border border-stone-200">
+                  class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 bg-stone-100 text-stone-700 hover:bg-stone-200">
             <i data-lucide="file-text" class="w-4 h-4 text-emerald-600"></i>
             <span>Treatment Plans & Estimates</span>
           </button>
           <button onclick="app.switchDoctorTab('followups')" id="doc-tab-followups"
-                  class="px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-2 bg-white text-stone-700 hover:bg-stone-50 border border-stone-200">
+                  class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 bg-stone-100 text-stone-700 hover:bg-stone-200">
             <i data-lucide="bell-ring" class="w-4 h-4 text-amber-500"></i>
             <span>Follow-up Automation</span>
             <span id="badge-due-count" class="px-2 py-0.5 text-xs bg-amber-100 text-amber-800 rounded-full font-bold ml-1">2</span>
           </button>
           <button onclick="app.switchDoctorTab('billing')" id="doc-tab-billing"
-                  class="px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-2 bg-white text-stone-700 hover:bg-stone-50 border border-stone-200">
+                  class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 bg-stone-100 text-stone-700 hover:bg-stone-200">
             <i data-lucide="credit-card" class="w-4 h-4 text-blue-600"></i>
-            <span>Billing & Payments</span>
+            <span>Billing & Razorpay</span>
           </button>
           <button onclick="app.switchDoctorTab('patients')" id="doc-tab-patients"
-                  class="px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-2 bg-white text-stone-700 hover:bg-stone-50 border border-stone-200">
+                  class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 bg-stone-100 text-stone-700 hover:bg-stone-200">
             <i data-lucide="users" class="w-4 h-4 text-stone-500"></i>
             <span>Patients Directory</span>
           </button>
         </div>
 
         <!-- Active Patient Selector Bar -->
-        <div class="flex items-center space-x-3 bg-white p-1.5 px-3 rounded-2xl border border-stone-200 shadow-sm">
-          <label class="text-xs font-semibold uppercase tracking-wider text-stone-400">Selected Patient:</label>
+        <div class="flex items-center space-x-2 bg-maroon-50 p-1.5 px-3 rounded-xl border border-maroon-200">
+          <label class="text-[10px] font-black uppercase tracking-wider text-maroon-900">Patient:</label>
           <select id="global-patient-select" onchange="app.onPatientChange(this.value)"
-                  class="bg-stone-50 border-0 text-sm font-semibold text-stone-800 rounded-lg py-1 px-2 focus:ring-2 focus:ring-sage-500 cursor-pointer">
+                  class="bg-white border-0 text-xs font-bold text-maroon-950 rounded-lg py-1 px-2 focus:ring-2 focus:ring-maroon-500 cursor-pointer shadow-xs">
             <!-- Populated dynamically -->
           </select>
           <button onclick="app.openNewPatientModal()" title="Register New Patient"
-                  class="p-2 rounded-lg bg-mint-50 text-mint-700 hover:bg-mint-100 transition-colors">
-            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                  class="p-1.5 rounded-lg bg-maroon-700 text-white hover:bg-maroon-800 transition-colors">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
           </button>
         </div>
       </div>
@@ -176,7 +217,7 @@
         <div id="followups-container"></div>
       </div>
 
-      <!-- DOCTOR TAB: BILLING & PAYMENTS (SEPARATE FROM ESTIMATES) -->
+      <!-- DOCTOR TAB: BILLING & RAZORPAY (SEPARATE FROM ESTIMATES) -->
       <div id="panel-billing" class="space-y-6 hidden">
         <div id="billing-container"></div>
       </div>
@@ -188,7 +229,7 @@
 
     </div>
 
-    <!-- VIEW 2: SECURE PATIENT PORTAL (MODULE 1) -->
+    <!-- VIEW 2: SECURE PATIENT PORTAL (MODULE 1 + RAZORPAY PAYMENTS) -->
     <div id="view-portal" class="space-y-6 hidden">
       <!-- Rendered dynamically by portal.js -->
       <div id="portal-container"></div>
@@ -203,10 +244,10 @@
 
   <!-- IPAD DETAIL DRAWER (SLIDE-OVER FOR TOOTH INSPECTOR) -->
   <div id="ipad-drawer-backdrop" onclick="odontogram.closeDrawer()" 
-       class="no-print fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 hidden transition-opacity"></div>
+       class="no-print fixed inset-0 bg-maroon-950/60 backdrop-blur-xs z-50 hidden transition-opacity"></div>
   
   <div id="ipad-drawer" 
-       class="no-print fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto border-l border-stone-200">
+       class="no-print fixed right-0 top-0 bottom-0 w-full sm:w-[500px] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto border-l border-stone-200">
     <div id="ipad-drawer-content" class="p-6">
       <!-- Injected by odontogram.js when a tooth is tapped -->
     </div>

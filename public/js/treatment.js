@@ -592,7 +592,7 @@ const treatment = {
     if (!plan || !patient) return;
 
     const text = encodeURIComponent(
-      `Hello ${patient.name}, Dr. K. Rama Lakshmi from Jaya Dental Clinic has shared your treatment estimate (${plan.id}) for ₹${plan.finalEstimatedAmount.toLocaleString()}. Please view and confirm your plan in your patient portal or contact us at +91 98765 43210.`
+      `Hello ${patient.name}, Dr. K. Rama Lakshmi from Jaya Dental Clinic has shared your treatment estimate (${plan.id}) for ₹${plan.finalEstimatedAmount.toLocaleString()}. Please view and confirm your plan in your patient portal or contact us at 9884065060.`
     );
     const cleanPhone = patient.phone.replace(/[^0-9]/g, '');
     window.open(`https://api.whatsapp.com/send?phone=${cleanPhone}&text=${text}`, '_blank');
@@ -606,7 +606,7 @@ const treatment = {
 
     const subject = encodeURIComponent(`Jaya Dental Clinic — Treatment Estimate (${plan.id})`);
     const body = encodeURIComponent(
-      `Dear ${patient.name},\n\nDr. K. Rama Lakshmi has prepared your clinical treatment estimate (${plan.id}) for an estimated amount of ₹${plan.finalEstimatedAmount.toLocaleString()}.\n\nPlease log in to your secure patient portal to review and accept the proposed plan.\n\nWarm regards,\nDr. K. Rama Lakshmi, BDS, MDS\nJaya Dental Clinic, Kakinada\nEmail: Dentistrama@gmail.com\nPhone: +91 98765 43210`
+      `Dear ${patient.name},\n\nDr. K. Rama Lakshmi has prepared your clinical treatment estimate (${plan.id}) for an estimated amount of ₹${plan.finalEstimatedAmount.toLocaleString()}.\n\nPlease log in to your secure patient portal to review and accept the proposed plan.\n\nWarm regards,\nDr. K. Rama Lakshmi, BDS, MDS\nJaya Dental Clinic, Kakinada\nEmail: Dentistrama@gmail.com\nPhone / WhatsApp: 9884065060\nEquipped with Helios Scanner, SOL Laser & Genoray Papaya OPG`
     );
     window.open(`mailto:${patient.email || ''}?subject=${subject}&body=${body}`, '_blank');
     UI.toast('Email client launched with clinic details', 'success');

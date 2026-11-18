@@ -59,6 +59,14 @@ const API = {
   },
   recordPayment(data) { return this.request('/api/payments', { method: 'POST', body: data }); },
 
+  // Razorpay Payment Gateway
+  createRazorpayOrder(data) {
+    return this.request('/api/payments/razorpay/create-order', { method: 'POST', body: data });
+  },
+  verifyRazorpayPayment(data) {
+    return this.request('/api/payments/razorpay/verify', { method: 'POST', body: data });
+  },
+
   // Follow-ups & Reminders
   getFollowUps() { return this.request('/api/follow-ups'); },
   createFollowUp(data) { return this.request('/api/follow-ups', { method: 'POST', body: data }); },
