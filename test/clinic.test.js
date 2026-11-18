@@ -150,6 +150,24 @@ async function runTests() {
 
   // 5. Individual Tooth History Preservation
   await asyncTest('Module 2: Individual tooth histories are preserved with full audit trail', async () => {
+    // Add two test history entries for tooth 16
+    await makeRequest('POST', '/api/tooth-history', {
+      patientId: 'JDC-PAT-1001',
+      toothNumber: '16',
+      condition: 'Caries',
+      diagnosis: 'Initial occlusal pit caries',
+      treatmentRecommended: 'Excavation & GIC base',
+      clinicalNotes: 'First clinical visit'
+    });
+    await makeRequest('POST', '/api/tooth-history', {
+      patientId: 'JDC-PAT-1001',
+      toothNumber: '16',
+      condition: 'Root Canal Treated',
+      diagnosis: 'Completed obturation',
+      treatmentRecommended: 'Monolithic Zirconia Crown',
+      clinicalNotes: 'Canals dry, asymptomatic'
+    });
+
     const res = await makeRequest('GET', '/api/tooth-history/JDC-PAT-1001/16');
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.body.toothNumber, '16');
@@ -230,7 +248,18 @@ async function runTests() {
 
   // 8. Patient Acceptance Workflow (Module 1 & 3)
   await asyncTest('Module 1 & 3: Patient acceptance of treatment estimate records timestamp and flips status', async () => {
-    const res = await makeRequest('POST', '/api/portal/treatment-plans/TP-2026-001/decision', {
+    // Create treatment plan first
+    const createPlanRes = await makeRequest('POST', '/api/treatment-plans', {
+      patientId: 'JDC-PAT-1001',
+      priority: 'High',
+      doctorNotes: 'Crown recommendation test',
+      sharedWithPatient: true,
+      procedures: [{ toothNumber: '16', category: 'Prosthodontics', diagnosis: 'Post-endo', recommendedProcedure: 'Zirconia Crown', quantity: 1, unitCost: 11500 }]
+    });
+    assert.strictEqual(createPlanRes.status, 200);
+    const planId = createPlanRes.body.plan.id;
+
+    const res = await makeRequest('POST', `/api/portal/treatment-plans/${planId}/decision`, {
       patientId: 'JDC-PAT-1001',
       decision: 'Accepted',
       decisionNotes: 'I approve the monolithic zirconia crown estimate.',
@@ -265,15 +294,26 @@ async function runTests() {
 
   // 10. Deduplication Safeguards
   await asyncTest('Module 4: 24-Hour Deduplication guard suppresses duplicate notifications', async () => {
+    // Create follow-up first
+    const fuCreate = await makeRequest('POST', '/api/follow-ups', {
+      patientId: 'JDC-PAT-1001',
+      category: 'Pending treatment reminders',
+      scheduledDate: '2026-11-20',
+      channel: 'WhatsApp',
+      approvedByDoctor: true
+    });
+    assert.strictEqual(fuCreate.status, 200);
+    const fuId = fuCreate.body.followUp.id;
+
     // First contact dispatch
-    const firstDispatch = await makeRequest('POST', '/api/follow-ups/FU-2026-002/contact', {
+    const firstDispatch = await makeRequest('POST', `/api/follow-ups/${fuId}/contact`, {
       channel: 'WhatsApp',
       customMessage: 'Reminder 1'
     });
 
     if (firstDispatch.status === 200) {
       // Immediate second dispatch should be blocked by 24h deduplication guard
-      const secondDispatch = await makeRequest('POST', '/api/follow-ups/FU-2026-002/contact', {
+      const secondDispatch = await makeRequest('POST', `/api/follow-ups/${fuId}/contact`, {
         channel: 'WhatsApp',
         customMessage: 'Reminder 2 (Duplicate)'
       });
@@ -286,12 +326,30 @@ async function runTests() {
 
   // 11. Patient Opt-out and Consent Verification
   await asyncTest('Module 4: Patient opt-out suppresses non-essential reminders', async () => {
-    // Patient 1005 opted out of non-essential
-    await makeRequest('PUT', '/api/patients/JDC-PAT-1005', {
+    // Create a patient who opts out
+    const patCreate = await makeRequest('POST', '/api/patients', {
+      name: 'OptOut Test Patient',
+      phone: '+91 98765 21099',
+      communicationConsent: true
+    });
+    assert.strictEqual(patCreate.status, 200);
+    const optPatId = patCreate.body.patient.id;
+
+    await makeRequest('PUT', `/api/patients/${optPatId}`, {
       portalOptOut: true
     });
 
-    const dispatchRes = await makeRequest('POST', '/api/follow-ups/FU-2026-005/contact', {
+    const fuCreate = await makeRequest('POST', '/api/follow-ups', {
+      patientId: optPatId,
+      category: 'Routine dental check-ups',
+      scheduledDate: '2026-11-20',
+      channel: 'WhatsApp',
+      approvedByDoctor: true
+    });
+    assert.strictEqual(fuCreate.status, 200);
+    const optFuId = fuCreate.body.followUp.id;
+
+    const dispatchRes = await makeRequest('POST', `/api/follow-ups/${optFuId}/contact`, {
       channel: 'WhatsApp',
       customMessage: 'Non essential recall notice'
     });

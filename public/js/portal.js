@@ -163,29 +163,34 @@ const portal = {
     container.innerHTML = `
       <div class="space-y-6">
         
-        <!-- Welcome Banner & Quick Contact -->
-        <div class="bg-gradient-to-r from-sage-800 to-sage-700 rounded-3xl p-6 text-white shadow-md flex items-center justify-between flex-wrap gap-4">
-          <div class="space-y-1">
-            <div class="flex items-center space-x-2">
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white uppercase tracking-wider">
-                Patient Portal
-              </span>
-              <span class="text-xs text-white/70 font-mono">${p.id}</span>
+        <!-- Welcome Banner with Doctor Photo & Quick Contact -->
+        <div class="bg-gradient-to-r from-maroon-900 via-maroon-800 to-maroon-900 rounded-3xl p-6 text-white shadow-xl flex items-center justify-between flex-wrap gap-4 border border-maroon-700">
+          <div class="flex items-center space-x-4">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-rose-300/80 shadow-md shrink-0">
+              <img src="/assets/dr-rama-lakshmi.jpg" alt="Dr. K. Rama Lakshmi" class="w-full h-full object-cover object-top">
             </div>
-            <h1 class="text-2xl font-black tracking-tight">Welcome, ${p.name}</h1>
-            <p class="text-xs text-white/80">
-              Dr. K. Rama Lakshmi, BDS, MDS • Jaya Dental Clinic, Kakinada • Helpline: +91 98765 43210
-            </p>
+            <div class="space-y-1">
+              <div class="flex items-center space-x-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-200 uppercase tracking-wider border border-rose-400/30">
+                  Patient Portal
+                </span>
+                <span class="text-xs text-rose-200 font-mono">${p.id}</span>
+              </div>
+              <h1 class="text-2xl font-black tracking-tight text-white">Welcome, ${p.name}</h1>
+              <p class="text-xs text-rose-100">
+                Dr. K. Rama Lakshmi, BDS, MDS • Jaya Dental Clinic, Kakinada • Helpline: <a href="tel:9884065060" class="font-bold underline text-white">9884065060</a>
+              </p>
+            </div>
           </div>
 
           <div class="flex items-center space-x-3">
             <button onclick="portal.openBookAppointmentModal()" 
-                    class="px-4 py-2.5 rounded-xl text-xs font-bold bg-mint-500 text-white hover:bg-mint-600 transition-colors shadow-sm flex items-center space-x-1.5">
+                    class="px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors shadow-sm flex items-center space-x-1.5">
               <i data-lucide="calendar-plus" class="w-4 h-4"></i>
               <span>Book Appointment</span>
             </button>
             <button onclick="portal.logout()" 
-                    class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center space-x-1">
+                    class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center space-x-1 border border-white/10">
               <i data-lucide="log-out" class="w-4 h-4"></i>
               <span>Logout</span>
             </button>
@@ -193,34 +198,44 @@ const portal = {
         </div>
 
         <!-- Portal Subnav Tabs -->
-        <div class="flex items-center space-x-2 overflow-x-auto pb-1 text-xs font-bold">
+        <div class="flex items-center space-x-2 overflow-x-auto pb-1 text-xs font-bold bg-white/95 p-2 rounded-2xl shadow-md border border-maroon-100">
           <button onclick="portal.setTab('overview')" 
-                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'overview' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'overview' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
             <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
             <span>Overview</span>
           </button>
           <button onclick="portal.setTab('appointments')" 
-                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'appointments' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'appointments' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
             <i data-lucide="calendar" class="w-4 h-4"></i>
             <span>Appointments (${data.upcomingAppointments.length})</span>
           </button>
           <button onclick="portal.setTab('estimates')" 
-                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'estimates' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'estimates' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
             <i data-lucide="file-check" class="w-4 h-4"></i>
             <span>Treatment Estimates (${data.treatmentPlans.length})</span>
           </button>
           <button onclick="portal.setTab('invoices')" 
-                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'invoices' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'invoices' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
             <i data-lucide="receipt" class="w-4 h-4"></i>
-            <span>Invoices & Receipts</span>
+            <span>Invoices & Razorpay</span>
+          </button>
+          <button onclick="portal.setTab('faqs')" 
+                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'faqs' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
+            <i data-lucide="help-circle" class="w-4 h-4 text-amber-500"></i>
+            <span>Implant FAQs</span>
+          </button>
+          <button onclick="portal.setTab('equipment')" 
+                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'equipment' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
+            <i data-lucide="cpu" class="w-4 h-4 text-cyan-600"></i>
+            <span>Advanced Technology</span>
           </button>
           <button onclick="portal.setTab('reminders')" 
-                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'reminders' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'reminders' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
             <i data-lucide="bell" class="w-4 h-4"></i>
-            <span>Follow-up Reminders (${data.followUps.length})</span>
+            <span>Reminders</span>
           </button>
           <button onclick="portal.setTab('profile')" 
-                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'profile' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'profile' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
             <i data-lucide="user-cog" class="w-4 h-4"></i>
             <span>Contact Details</span>
           </button>
@@ -249,6 +264,12 @@ const portal = {
     }
     if (this.activeTab === 'invoices') {
       return this.renderInvoicesTab(data);
+    }
+    if (this.activeTab === 'faqs') {
+      return this.renderFaqsTab();
+    }
+    if (this.activeTab === 'equipment') {
+      return this.renderEquipmentTab();
     }
     if (this.activeTab === 'reminders') {
       return this.renderRemindersTab(data);
@@ -767,7 +788,121 @@ const portal = {
     }
   },
 
-  // Reminders Tab
+  // FAQs Tab (Exact Dental Implant FAQs requested by user)
+  renderFaqsTab() {
+    const faqs = [
+      {
+        q: "How long does it take to get a dental implant?",
+        a: "The duration of rehabilitation with dental implants varies from 4-6 months to 4-5 days depending upon many factors such as the quality of underlying bone, type of implant, condition of the gums and other pathologies, including the systemic diseases.",
+        tag: "Rehabilitation Timeline"
+      },
+      {
+        q: "Do teeth implants hurt?",
+        a: "Contrary to the common misconception, the procedure is painless as the dental implants are done under local anaesthesia. Post-treatment complications are minimal, and medications are given to prevent any mild discomfort.",
+        tag: "Painless Protocol"
+      },
+      {
+        q: "How Successful Are Dental Implants?",
+        a: "The success rate of implants is as high as 98%. There are minimal post-treatment complications, and the integration is excellent.",
+        tag: "98% Clinical Success"
+      },
+      {
+        q: "How is a dental implant good?",
+        a: "A dental implant is an excellent alternative to the natural tooth as it helps maintain the bone structure, is strong and can last long. Compared to the bridges or crowns, implants can handle forces better, thereby resisting fracture or dislodgement.",
+        tag: "Lifelong Strength"
+      }
+    ];
+
+    return `
+      <div class="space-y-6">
+        <!-- Header with Doctor Photo -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-maroon-200 shadow-sm flex items-center justify-between flex-wrap gap-6">
+          <div class="flex items-center space-x-4">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-maroon-700 shadow-md shrink-0">
+              <img src="/assets/dr-rama-lakshmi.jpg" alt="Dr. K. Rama Lakshmi" class="w-full h-full object-cover object-top">
+            </div>
+            <div>
+              <h3 class="text-lg font-black text-stone-900 tracking-tight">Dental Implant Guide & FAQs</h3>
+              <p class="text-xs text-stone-600 font-medium">By Dr. K. Rama Lakshmi, MDS (Oral Implantologist & Specialist Prosthodontist)</p>
+              <p class="text-[11px] text-stone-400 mt-0.5">Jaya Dental Clinic, Kakinada • Helpline: 9884065060</p>
+            </div>
+          </div>
+          <button onclick="portal.openBookAppointmentModal()" 
+                  class="px-4 py-2.5 rounded-xl text-xs font-bold bg-maroon-700 text-white hover:bg-maroon-800 transition-colors shadow-xs">
+            Book Implant Consultation
+          </button>
+        </div>
+
+        <!-- FAQ Cards -->
+        <div class="space-y-3">
+          ${faqs.map((f, i) => `
+            <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs space-y-2 hover:border-maroon-300 transition-colors">
+              <div class="flex items-start justify-between">
+                <div class="flex items-center space-x-3">
+                  <span class="w-7 h-7 rounded-full bg-maroon-700 text-white font-black text-xs flex items-center justify-center shrink-0">
+                    ${i + 1}
+                  </span>
+                  <h4 class="text-sm font-bold text-stone-900">${f.q}</h4>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-maroon-50 text-maroon-800 border border-maroon-200 shrink-0 ml-2">
+                  ${f.tag}
+                </span>
+              </div>
+              <p class="text-xs text-stone-700 leading-relaxed pl-10 font-medium">
+                ${f.a}
+              </p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  // Equipment Showcase Tab in Portal
+  renderEquipmentTab() {
+    return `
+      <div class="space-y-6">
+        <div class="bg-white rounded-3xl p-6 border border-maroon-200 shadow-sm">
+          <h3 class="text-lg font-black text-stone-900 tracking-tight">Advanced Scanning & Clinical Technology</h3>
+          <p class="text-xs text-stone-500">
+            At Jaya Dental Clinic, your comfort and precision treatment are powered by international dental technology.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-3">
+            <div class="h-44 bg-stone-50 rounded-2xl p-3 flex items-center justify-center">
+              <img src="/assets/helios-scanner.png" alt="Helios Scanner" class="max-h-full max-w-full object-contain">
+            </div>
+            <h4 class="font-black text-sm text-stone-900">Helios Intraoral 3D Scanner</h4>
+            <p class="text-[11px] text-stone-600 leading-relaxed">
+              No more messy impressions! Our powderless 3D scanner maps your teeth in 30 seconds with 15-micron precision for perfect crowns and aligners.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-3">
+            <div class="h-44 bg-stone-50 rounded-2xl p-3 flex items-center justify-center">
+              <img src="/assets/sol-laser.jpg" alt="SOL Dental Laser" class="max-h-full max-w-full object-contain">
+            </div>
+            <h4 class="font-black text-sm text-stone-900">SOL Diode Dental Laser</h4>
+            <p class="text-[11px] text-stone-600 leading-relaxed">
+              Minimally invasive, virtually painless soft-tissue therapy. Eliminates bleeding, sterilizes deep gum pockets, and promotes rapid natural healing without stitches.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-3">
+            <div class="h-44 bg-stone-50 rounded-2xl p-3 flex items-center justify-center">
+              <img src="/assets/genoray-papaya-opg.png" alt="Genoray Papaya OPG" class="max-h-full max-w-full object-contain">
+            </div>
+            <h4 class="font-black text-sm text-stone-900">Genoray Papaya Digital OPG</h4>
+            <p class="text-[11px] text-stone-600 leading-relaxed">
+              Full-mouth panoramic 2D/3D X-ray with 70% lower radiation. Captures jawbone density, wisdom teeth, and nerve positions safely in 14 seconds.
+            </p>
+          </div>
+        </div>
+      </div>
+    `;
+  },
   renderRemindersTab(data) {
     return `
       <div class="space-y-6">

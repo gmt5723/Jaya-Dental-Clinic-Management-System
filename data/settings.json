@@ -2,7 +2,11 @@
   "clinic": {
     "name": "Jaya Dental Clinic",
     "doctor": "Dr. K. Rama Lakshmi",
-    "qualifications": "BDS, MDS (Prosthodontics & Crown Bridge, Implantology)",
+    "doctorPhoto": "/assets/dr-rama-lakshmi.jpg",
+    "qualifications": "BDS, MDS (Prosthodontics, Crown & Bridge, Oral Implantology)",
+    "designation": "Chief Dental Surgeon & Specialist Prosthodontist",
+    "experience": "14+ Years of Clinical Excellence",
+    "bio": "Dr. K. Rama Lakshmi is a leading Prosthodontist and Implantologist dedicated to painless, digital-first dentistry. Specializing in single-visit ceramic crowns, full-mouth implant rehabilitations, and minimally invasive laser treatments.",
     "email": "Dentistrama@gmail.com",
     "phone": "9884065060",
     "phoneFormatted": "+91 98840 65060",
@@ -14,20 +18,73 @@
     "equipment": {
       "scanner": {
         "name": "Helios Intraoral 3D Scanner",
-        "model": "Helios 600 High-Speed Digital Scanner",
-        "description": "Powderless 3D digital impressions with 15µm accuracy for crowns, bridges, aligners and implants."
+        "tagline": "AI-Powered High-Speed Digital Impression System",
+        "model": "Eighteeth Helios 600",
+        "image": "/assets/helios-scanner.png",
+        "accuracy": "≤ 15 µm Single Crown / ≤ 20 µm Full Arch",
+        "technology": "Optical Triangulation with Real-Time Video Photogrammetry",
+        "speed": "Full arch digital scan in under 30 seconds",
+        "description": "Replaces uncomfortable, gag-inducing physical impression pastes with instant, powderless 3D digital oral mapping. Delivers sub-micron precision for CAD/CAM monolithic Zirconia crowns, ceramic veneers, clear aligners, and guided implant surgical stents.",
+        "benefits": [
+          "Zero gag reflex or messy impression materials",
+          "Ultra-high precision 15µm fit eliminates crown remakes",
+          "Real-time 3D smile visualization chairside on iPad",
+          "Direct CAD/CAM lab transfer for same-week restorations"
+        ]
       },
       "laser": {
         "name": "SOL Diode Dental Laser",
-        "model": "DenMat SOL Diode Laser System",
-        "description": "Minimally invasive soft-tissue surgery, laser pocket sterilization, gingivectomy, and painless healing."
+        "tagline": "Minimally Invasive Soft-Tissue Surgical & Therapeutic Laser",
+        "model": "DenMat SOL 808nm Portable Diode Laser",
+        "image": "/assets/sol-laser.jpg",
+        "wavelength": "808 nm ± 5 nm",
+        "power": "0.1W to 3.0W Continuous / Pulsed Wave",
+        "description": "State-of-the-art soft tissue diode laser targeting hemoglobin and melanin for precise, sterile tissue sculpting without thermal collateral damage. Enables painless gingival aesthetics, deep pocket sulcular bacterial decontamination, and immediate aphthous ulcer relief.",
+        "benefits": [
+          "Virtually painless treatment, often requiring no injections",
+          "Immediate hemostasis (zero bleeding) with no sutures needed",
+          "Deep pocket bacterial eradication for advanced periodontics",
+          "Significantly accelerated tissue biostimulation & post-op healing"
+        ]
       },
       "opg": {
-        "name": "Genoray Papaya Panoramic OPG",
-        "model": "Genoray Papaya Plus Digital Panoramic & Cephalometric",
-        "description": "Ultra-low dose full mouth 2D/3D panoramic radiography, TMJ analysis, and impaction diagnosis."
+        "name": "Genoray Papaya Digital Panoramic OPG",
+        "tagline": "Ultra-Low Dose Full-Mouth 2D/3D Panoramic Imaging",
+        "model": "Genoray Papaya Plus Panoramic & Cephalometric",
+        "image": "/assets/genoray-papaya-opg.png",
+        "sensor": "Direct Conversion High-Definition CdTe / CMOS Sensor",
+        "scanTime": "9 to 14 seconds quick scan",
+        "description": "Comprehensive extra-oral digital diagnostic workstation capturing complete dentition, mandibular canals, maxillary sinuses, and TMJ condyles in one panoramic view. Essential for safe implant planning, impaction localization, and periodontal bone level tracking.",
+        "benefits": [
+          "Complete panoramic full-mouth visualization in 14 seconds",
+          "Over 70% lower radiation exposure than conventional dental X-rays",
+          "Exact measurement of alveolar bone height & nerve clearance",
+          "Comfortable extra-oral imaging (zero sensors placed inside the mouth)"
+        ]
       }
-    }
+    },
+    "faqs": [
+      {
+        "question": "How long does it take to get a dental implant?",
+        "answer": "The duration of rehabilitation with dental implants varies from 4-6 months to 4-5 days depending upon many factors such as the quality of underlying bone, type of implant, condition of the gums and other pathologies, including the systemic diseases.",
+        "category": "Dental Implants"
+      },
+      {
+        "question": "Do teeth implants hurt?",
+        "answer": "Contrary to the common misconception, the procedure is painless as the dental implants are done under local anaesthesia. Post-treatment complications are minimal, and medications are given to prevent any mild discomfort.",
+        "category": "Pain & Comfort"
+      },
+      {
+        "question": "How Successful Are Dental Implants?",
+        "answer": "The success rate of implants is as high as 98%. There are minimal post-treatment complications, and the integration is excellent.",
+        "category": "Success & Longevity"
+      },
+      {
+        "question": "How is a dental implant good?",
+        "answer": "A dental implant is an excellent alternative to the natural tooth as it helps maintain the bone structure, is strong and can last long. Compared to the bridges or crowns, implants can handle forces better, thereby resisting fracture or dislodgement.",
+        "category": "Benefits & Comparisons"
+      }
+    ]
   },
   "providers": {
     "email": {

@@ -95,7 +95,7 @@ const app = {
   switchDoctorTab(tabName) {
     this.currentDoctorTab = tabName;
 
-    const tabs = ['chart', 'treatment', 'followups', 'billing', 'patients'];
+    const tabs = ['chart', 'treatment', 'followups', 'billing', 'equipment', 'faqs', 'patients'];
     tabs.forEach(t => {
       const panel = document.getElementById(`panel-${t}`);
       const btn = document.getElementById(`doc-tab-${t}`);
@@ -103,9 +103,9 @@ const app = {
       if (panel) panel.classList.toggle('hidden', t !== tabName);
       if (btn) {
         if (t === tabName) {
-          btn.className = 'px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-2 bg-sage-700 text-white shadow-sm';
+          btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 bg-maroon-700 text-white shadow-md';
         } else {
-          btn.className = 'px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-2 bg-white text-stone-700 hover:bg-stone-50 border border-stone-200';
+          btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 bg-stone-100 text-stone-700 hover:bg-stone-200';
         }
       }
     });
@@ -114,9 +114,376 @@ const app = {
     else if (tabName === 'treatment') treatment.render();
     else if (tabName === 'followups') followups.render();
     else if (tabName === 'billing') this.renderBillingView();
+    else if (tabName === 'equipment') this.renderEquipmentView();
+    else if (tabName === 'faqs') this.renderFaqsView();
     else if (tabName === 'patients') this.renderPatientsView();
 
     if (window.lucide) lucide.createIcons();
+  },
+
+  // ---------------------------------------------------------------------------
+  // ADVANCED SCANNING & CLINICAL EQUIPMENT BRIEF VIEW
+  // ---------------------------------------------------------------------------
+  renderEquipmentView() {
+    const container = document.getElementById('equipment-container');
+    if (!container) return;
+
+    container.innerHTML = `
+      <div class="space-y-6">
+        
+        <!-- Header -->
+        <div class="bg-white rounded-3xl p-6 border border-maroon-200 shadow-sm flex items-center justify-between flex-wrap gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-maroon-100 text-maroon-800 uppercase tracking-wider">
+                Clinic Infrastructure
+              </span>
+              <span class="text-xs font-semibold text-stone-500">Dr. K. Rama Lakshmi, BDS, MDS</span>
+            </div>
+            <h2 class="text-xl font-black text-stone-900 tracking-tight">Advanced Diagnostic & Surgical Scanning Equipments</h2>
+            <p class="text-xs text-stone-500">
+              Jaya Dental Clinic is equipped with world-class digital impression, diode laser, and low-dose panoramic radiology workstations.
+            </p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <a href="tel:9884065060" class="px-4 py-2 rounded-xl text-xs font-bold bg-maroon-50 text-maroon-900 border border-maroon-200 flex items-center space-x-1.5">
+              <i data-lucide="phone" class="w-3.5 h-3.5 text-maroon-700"></i>
+              <span>Helpline: 9884065060</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 3 Equipment In-Depth Showcase Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          <!-- 1. Helios Intraoral 3D Scanner -->
+          <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm space-y-4 flex flex-col justify-between">
+            <div class="space-y-4">
+              <!-- Image Container -->
+              <div class="h-56 bg-stone-50 rounded-2xl p-4 flex items-center justify-center border border-stone-100 relative overflow-hidden group">
+                <img src="/assets/helios-scanner.png" alt="Helios Intraoral Scanner" 
+                     class="max-h-full max-w-full object-contain transform group-hover:scale-105 transition-transform duration-300">
+                <span class="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-cyan-100 text-cyan-800 text-[10px] font-black uppercase">
+                  3D Digital Scanner
+                </span>
+              </div>
+
+              <!-- Content -->
+              <div class="space-y-2">
+                <h3 class="text-lg font-black text-stone-900">Eighteeth Helios 600</h3>
+                <p class="text-xs font-bold text-cyan-800">High-Speed Powderless Intraoral 3D Scanner</p>
+                <p class="text-xs text-stone-600 leading-relaxed">
+                  Replaces uncomfortable, gag-inducing physical impression trays with instant, powderless 3D digital oral mapping. Captures full arch photorealistic 3D meshes in under 30 seconds.
+                </p>
+
+                <!-- Technical Specs Pill -->
+                <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 text-[11px] space-y-1">
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Optical Accuracy:</span>
+                    <span class="font-bold font-mono text-stone-800">≤ 15 µm (Crowns)</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Scan Frame Rate:</span>
+                    <span class="font-bold text-stone-800">30 fps High-Speed Video</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Clinical Focus:</span>
+                    <span class="font-bold text-stone-800">Zirconia Crowns, Aligners, Implants</span>
+                  </div>
+                </div>
+
+                <!-- Key Benefits List -->
+                <div class="space-y-1.5 pt-1">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">Patient Advantages:</span>
+                  <div class="flex items-center space-x-1.5 text-xs text-stone-700">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Zero gag reflex or messy impression materials</span>
+                  </div>
+                  <div class="flex items-center space-x-1.5 text-xs text-stone-700">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Precise fit eliminates remakes & chairside grinding</span>
+                  </div>
+                  <div class="flex items-center space-x-1.5 text-xs text-stone-700">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Instant chairside 3D smile preview on iPad</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="odontogram.attachHeliosScan('16')" 
+                    class="w-full py-2.5 rounded-xl text-xs font-bold bg-maroon-700 text-white hover:bg-maroon-800 transition-colors shadow-sm flex items-center justify-center space-x-1.5 mt-4">
+              <i data-lucide="scan" class="w-3.5 h-3.5 text-cyan-300"></i>
+              <span>Use Helios in Dental Chart</span>
+            </button>
+          </div>
+
+          <!-- 2. SOL Diode Dental Laser -->
+          <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm space-y-4 flex flex-col justify-between">
+            <div class="space-y-4">
+              <!-- Image Container -->
+              <div class="h-56 bg-stone-50 rounded-2xl p-4 flex items-center justify-center border border-stone-100 relative overflow-hidden group">
+                <img src="/assets/sol-laser.jpg" alt="SOL Dental Laser" 
+                     class="max-h-full max-w-full object-contain transform group-hover:scale-105 transition-transform duration-300">
+                <span class="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-black uppercase">
+                  Soft Tissue Laser
+                </span>
+              </div>
+
+              <!-- Content -->
+              <div class="space-y-2">
+                <h3 class="text-lg font-black text-stone-900">DenMat SOL Diode Laser</h3>
+                <p class="text-xs font-bold text-amber-800">Portable 808nm Soft-Tissue Surgical Laser</p>
+                <p class="text-xs text-stone-600 leading-relaxed">
+                  Advanced 808nm diode laser tailored for bloodless soft-tissue surgery, pocket sterilization, aesthetic gingivectomy, and painless ulcer biostimulation.
+                </p>
+
+                <!-- Technical Specs Pill -->
+                <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 text-[11px] space-y-1">
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Laser Wavelength:</span>
+                    <span class="font-bold font-mono text-stone-800">808 nm ± 5 nm</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Operating Power:</span>
+                    <span class="font-bold text-stone-800">0.1W to 3.0W Pulse / Continuous</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Clinical Focus:</span>
+                    <span class="font-bold text-stone-800">Gingival Aesthetics, Periodontal Therapy</span>
+                  </div>
+                </div>
+
+                <!-- Key Benefits List -->
+                <div class="space-y-1.5 pt-1">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">Patient Advantages:</span>
+                  <div class="flex items-center space-x-1.5 text-xs text-stone-700">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Virtually painless — often eliminates needle anesthesia</span>
+                  </div>
+                  <div class="flex items-center space-x-1.5 text-xs text-stone-700">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Zero bleeding and no post-surgical sutures required</span>
+                  </div>
+                  <div class="flex items-center space-x-1.5 text-xs text-stone-700">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Rapid healing with zero scar tissue or swelling</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="odontogram.applySolLaser('16')" 
+                    class="w-full py-2.5 rounded-xl text-xs font-bold bg-maroon-700 text-white hover:bg-maroon-800 transition-colors shadow-sm flex items-center justify-center space-x-1.5 mt-4">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
+              <span>Prescribe SOL Laser in Chart</span>
+            </button>
+          </div>
+
+          <!-- 3. Genoray Papaya Digital Panoramic OPG -->
+          <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm space-y-4 flex flex-col justify-between">
+            <div class="space-y-4">
+              <!-- Image Container -->
+              <div class="h-56 bg-stone-50 rounded-2xl p-4 flex items-center justify-center border border-stone-100 relative overflow-hidden group">
+                <img src="/assets/genoray-papaya-opg.png" alt="Genoray Papaya OPG" 
+                     class="max-h-full max-w-full object-contain transform group-hover:scale-105 transition-transform duration-300">
+                <span class="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
+                  Digital Panoramic OPG
+                </span>
+              </div>
+
+              <!-- Content -->
+              <div class="space-y-2">
+                <h3 class="text-lg font-black text-stone-900">Genoray Papaya Plus</h3>
+                <p class="text-xs font-bold text-emerald-800">Ultra-Low Dose Panoramic & Cephalometric Imaging</p>
+                <p class="text-xs text-stone-600 leading-relaxed">
+                  Full-mouth extra-oral digital diagnostic workstation capturing complete dentition, mandibular nerve channels, and maxillary sinuses in one 14-second scan.
+                </p>
+
+                <!-- Technical Specs Pill -->
+                <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 text-[11px] space-y-1">
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Sensor Technology:</span>
+                    <span class="font-bold font-mono text-stone-800">High-Definition CdTe / CMOS</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Scan Duration:</span>
+                    <span class="font-bold text-stone-800">9 to 14 Seconds</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Clinical Focus:</span>
+                    <span class="font-bold text-stone-800">Implant Planning, Impactions, TMJ</span>
+                  </div>
+                </div>
+
+                <!-- Key Benefits List -->
+                <div class="space-y-1.5 pt-1">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">Patient Advantages:</span>
+                  <div class="flex items-center space-x-1.5 text-xs text-stone-700">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>70% lower radiation exposure than analog dental X-rays</span>
+                  </div>
+                  <div class="flex items-center space-x-1.5 text-xs text-stone-700">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Safe 3D mapping of nerve canals for dental implants</span>
+                  </div>
+                  <div class="flex items-center space-x-1.5 text-xs text-stone-700">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Extra-oral comfort (no painful sensor bitten in mouth)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="odontogram.viewPapayaOpg('16')" 
+                    class="w-full py-2.5 rounded-xl text-xs font-bold bg-maroon-700 text-white hover:bg-maroon-800 transition-colors shadow-sm flex items-center justify-center space-x-1.5 mt-4">
+              <i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-300"></i>
+              <span>Open Papaya OPG Viewer</span>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+    `;
+  },
+
+  // ---------------------------------------------------------------------------
+  // FREQUENTLY ASKED QUESTIONS (DENTAL IMPLANTS) VIEW
+  // ---------------------------------------------------------------------------
+  renderFaqsView() {
+    const container = document.getElementById('faqs-container');
+    if (!container) return;
+
+    const faqs = [
+      {
+        question: "How long does it take to get a dental implant?",
+        answer: "The duration of rehabilitation with dental implants varies from 4-6 months to 4-5 days depending upon many factors such as the quality of underlying bone, type of implant, condition of the gums and other pathologies, including the systemic diseases.",
+        category: "Duration & Protocol"
+      },
+      {
+        question: "Do teeth implants hurt?",
+        answer: "Contrary to the common misconception, the procedure is painless as the dental implants are done under local anaesthesia. Post-treatment complications are minimal, and medications are given to prevent any mild discomfort.",
+        category: "Pain & Anesthesia"
+      },
+      {
+        question: "How Successful Are Dental Implants?",
+        answer: "The success rate of implants is as high as 98%. There are minimal post-treatment complications, and the integration is excellent.",
+        category: "Clinical Success Rate"
+      },
+      {
+        question: "How is a dental implant good?",
+        answer: "A dental implant is an excellent alternative to the natural tooth as it helps maintain the bone structure, is strong and can last long. Compared to the bridges or crowns, implants can handle forces better, thereby resisting fracture or dislodgement.",
+        category: "Anatomy & Bone Longevity"
+      }
+    ];
+
+    container.innerHTML = `
+      <div class="space-y-6">
+        
+        <!-- Doctor Profile & FAQ Header -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-maroon-200 shadow-sm flex items-center justify-between flex-wrap gap-6">
+          <div class="flex items-center space-x-5">
+            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl overflow-hidden border-2 border-maroon-700 shadow-lg shrink-0">
+              <img src="/assets/dr-rama-lakshmi.jpg" alt="Dr. K. Rama Lakshmi" class="w-full h-full object-cover object-top">
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center space-x-2">
+                <span class="text-lg sm:text-2xl font-black text-stone-900 tracking-tight">Dr. K. Rama Lakshmi</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-maroon-100 text-maroon-900">Chief Specialist</span>
+              </div>
+              <p class="text-xs sm:text-sm font-bold text-maroon-800">
+                BDS, MDS (Prosthodontics, Crown & Bridge, Oral Implantology)
+              </p>
+              <p class="text-xs text-stone-500">
+                Chief Dental Surgeon • 14+ Years Experience • Reg. No: APDC/DENT/2012/8849
+              </p>
+              <p class="text-xs text-stone-600 font-medium pt-1">
+                Helpline: <strong>9884065060</strong> • Email: <strong>Dentistrama@gmail.com</strong>
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-maroon-50 p-4 rounded-2xl border border-maroon-200 text-xs space-y-1 max-w-xs">
+            <span class="font-bold text-maroon-900 block">Dental Implant Consultation:</span>
+            <p class="text-stone-600 text-[11px]">
+              Every implant plan includes Genoray Papaya OPG bone assessment and Helios 3D digital prosthetic planning.
+            </p>
+            <a href="tel:9884065060" class="text-maroon-800 font-bold block pt-1 hover:underline">Call 9884065060 for Appointment →</a>
+          </div>
+        </div>
+
+        <!-- Frequently Asked Questions Accordion Grid -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-4">
+          <div class="border-b border-stone-100 pb-3">
+            <h3 class="text-lg font-black text-stone-900 tracking-tight">Frequently Asked Questions — Dental Implants</h3>
+            <p class="text-xs text-stone-500">Answers by Dr. K. Rama Lakshmi, MDS (Oral Implantologist & Prosthodontist)</p>
+          </div>
+
+          <div class="space-y-3">
+            ${faqs.map((faq, idx) => `
+              <div class="p-5 rounded-2xl bg-stone-50/70 border border-stone-200 space-y-2 hover:bg-stone-50 transition-colors">
+                <div class="flex items-start justify-between">
+                  <div class="flex items-center space-x-2.5">
+                    <span class="w-6 h-6 rounded-full bg-maroon-700 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      ${idx + 1}
+                    </span>
+                    <h4 class="text-sm font-bold text-stone-900">${faq.question}</h4>
+                  </div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-maroon-100 text-maroon-800 shrink-0 ml-2">
+                    ${faq.category}
+                  </span>
+                </div>
+                <p class="text-xs text-stone-700 leading-relaxed pl-8 font-medium">
+                  ${faq.answer}
+                </p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+      </div>
+    `;
+  },
+
+  openEquipmentModal(type = 'scanner') {
+    const equip = {
+      scanner: {
+        title: 'Eighteeth Helios 600 Intraoral 3D Scanner',
+        img: '/assets/helios-scanner.png',
+        desc: 'Sub-micron 15µm high-speed optical digital scanner. Eliminates physical impression materials for painless, perfect CAD/CAM Zirconia crown seating.'
+      },
+      laser: {
+        title: 'DenMat SOL Diode Dental Laser (808nm)',
+        img: '/assets/sol-laser.jpg',
+        desc: 'Minimally invasive soft-tissue laser for painless gum recontouring, deep pocket bacterial decontamination, and instant bloodless healing without stitches.'
+      },
+      opg: {
+        title: 'Genoray Papaya Plus Panoramic Digital OPG',
+        img: '/assets/genoray-papaya-opg.png',
+        desc: 'Ultra-low dose panoramic dental X-ray capturing complete full-mouth dentition, nerve canal depth, and maxillary sinus clearance in 14 seconds.'
+      }
+    }[type];
+
+    UI.modal({
+      title: equip.title,
+      bodyHtml: `
+        <div class="space-y-3 text-xs">
+          <div class="h-56 bg-stone-50 rounded-2xl p-4 flex items-center justify-center border border-stone-100">
+            <img src="${equip.img}" alt="${equip.title}" class="max-h-full max-w-full object-contain">
+          </div>
+          <p class="text-stone-700 leading-relaxed font-medium">${equip.desc}</p>
+          <div class="p-2.5 bg-maroon-50 rounded-xl text-maroon-900 text-[11px] font-semibold border border-maroon-200">
+            Equipped at Jaya Dental Clinic, Kakinada • Helpline: 9884065060
+          </div>
+        </div>
+      `,
+      confirmText: 'Got It'
+    });
+  },
+
+  openFaqModal() {
+    this.switchDoctorTab('faqs');
   },
 
   async refreshBadges() {
