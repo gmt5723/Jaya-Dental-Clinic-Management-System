@@ -1,8 +1,8 @@
 # Jaya Dental Clinic — Comprehensive Clinic Management Platform & Secure Patient Portal
 
-**Chief Dental Surgeon:** Dr. K. Rama Lakshmi, BDS, MDS (Prosthodontics, Crown & Bridge, Implantology)  
-**Location:** 4th Floor, Lakshmi Dental Towers, Main Road, Kakinada, AP - 533001  
-**Official Clinic Contact:** Dentistrama@gmail.com | +91 98765 43210  
+**Chief Dental Surgeon:** Dr. K. Rama Lakshmi, BDS, MDS (Reg. No: 3929)  
+**Location:** 21, Arya Gowda Road, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu - 600033  
+**Official Clinic Contact:** Dentistrama@gmail.com | +91 98840 65060  
 
 ---
 
@@ -121,4 +121,4 @@ Executes all 12 automated verification tests covering authentication, isolation,
 
 ## License
 
-ISC License — Built for Jaya Dental Clinic, Kakinada.
+ISC License — Built for Jaya Dental Clinic, West Mambalam, Chennai.

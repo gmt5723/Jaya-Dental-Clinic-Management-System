@@ -104,12 +104,12 @@ async function runTests() {
   await asyncTest('Module 1: Patient contact update strictly forbids editing clinical fields', async () => {
     const res = await makeRequest('PUT', '/api/portal/patient/JDC-PAT-1001/contact', {
       phone: '+91 98765 21001',
-      address: 'Updated Residential Address, Kakinada',
+      address: 'Updated Residential Address, West Mambalam, Chennai',
       medicalAlerts: 'HACKED MEDICAL ALERTS', // should be ignored
       clinicalNotes: 'HACKED CLINICAL NOTES'  // should be ignored
     });
     assert.strictEqual(res.status, 200);
-    assert.strictEqual(res.body.patient.address, 'Updated Residential Address, Kakinada');
+    assert.strictEqual(res.body.patient.address, 'Updated Residential Address, West Mambalam, Chennai');
     // Verify clinical fields remained pristine
     assert.notStrictEqual(res.body.patient.medicalAlerts, 'HACKED MEDICAL ALERTS');
   });

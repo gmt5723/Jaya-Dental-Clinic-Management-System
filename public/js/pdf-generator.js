@@ -13,9 +13,9 @@ const pdfGen = {
         <div class="flex items-start justify-between border-b-2 border-emerald-800 pb-6 mb-6">
           <div class="space-y-1">
             <h1 class="text-2xl font-black tracking-tight text-emerald-900 uppercase">Jaya Dental Clinic</h1>
-            <p class="text-sm font-bold text-stone-700">Dr. K. Rama Lakshmi, <span class="text-xs font-normal">BDS, MDS (Prosthodontist & Implantologist)</span></p>
-            <p class="text-xs text-stone-500">Reg. No: APDC/DENT/2012/8849</p>
-            <p class="text-xs text-stone-600 mt-1">4th Floor, Lakshmi Dental Towers, Main Road, Kakinada, AP - 533001</p>
+            <p class="text-sm font-bold text-stone-700">Dr. K. Rama Lakshmi, <span class="text-xs font-normal">B.D.S. (Reg. No: 3929)</span></p>
+            <p class="text-xs text-stone-500">Tamil Nadu Dental Council Reg. No: 3929</p>
+            <p class="text-xs text-stone-600 mt-1">21, Arya Gowda Road, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai - 600033</p>
             <p class="text-xs text-stone-600">Email: <strong>Dentistrama@gmail.com</strong> • Phone / WhatsApp: <strong>9884065060</strong></p>
             <p class="text-[10px] text-maroon-800 font-semibold mt-0.5">Equipped with Helios 3D Intraoral Scanner • SOL Diode Laser • Genoray Papaya OPG</p>
           </div>
@@ -43,7 +43,7 @@ const pdfGen = {
             <div class="text-stone-400 font-bold uppercase text-[10px]">Contact Information:</div>
             <div class="text-stone-700 mt-0.5">Phone: <strong>${patient.phone}</strong></div>
             <div class="text-stone-700">Email: <strong>${patient.email || 'Not specified'}</strong></div>
-            <div class="text-stone-700">Address: <strong>${patient.address || 'Kakinada'}</strong></div>
+            <div class="text-stone-700">Address: <strong>${patient.address || 'Chennai'}</strong></div>
           </div>
         </div>
 
@@ -153,7 +153,7 @@ const pdfGen = {
             <h1 class="text-xl font-black text-emerald-900 uppercase">Jaya Dental Clinic</h1>
             <p class="text-xs font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS, MDS</p>
             <p class="text-xs text-stone-500">Email: Dentistrama@gmail.com • Phone: 9884065060</p>
-            <p class="text-[10px] text-stone-400">Main Road, Kakinada, AP - 533001 • Razorpay Gateway Verified</p>
+            <p class="text-[10px] text-stone-400">21, Arya Gowda Road, West Mambalam, Chennai - 600033 • Razorpay Verified</p>
           </div>
           <div class="text-right">
             <span class="px-3 py-1 bg-emerald-100 text-emerald-900 font-bold text-xs uppercase rounded">
@@ -217,7 +217,7 @@ const pdfGen = {
           <div>
             <h1 class="text-xl font-black text-emerald-900 uppercase">Jaya Dental Clinic</h1>
             <p class="text-xs font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS, MDS • Clinical Examination Report</p>
-            <p class="text-xs text-stone-500">Dentistrama@gmail.com • +91 98765 43210 • Kakinada, AP</p>
+            <p class="text-xs text-stone-500">Dentistrama@gmail.com • 9884065060 • West Mambalam, Chennai</p>
           </div>
           <div class="text-right text-xs text-stone-600">
             <div>Chart Version: <strong>V${chart.version || 1}</strong></div>

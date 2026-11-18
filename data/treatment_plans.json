@@ -1,1 +1,96 @@
-[]
+[
+  {
+    "id": "TP-2026-653522-118",
+    "patientId": "JDC-PAT-1002",
+    "patientName": "Rajesh Verma",
+    "creationDate": "2026-11-18",
+    "validUntil": "2026-12-18",
+    "priority": "High",
+    "status": "Estimate Shared",
+    "sharedWithPatient": true,
+    "doctorNotes": "Multi-unit prosthetic bridge estimate.",
+    "patientDecision": {
+      "status": "Pending",
+      "decisionDate": null,
+      "decisionNotes": "",
+      "termsAccepted": false
+    },
+    "subtotal": 16000,
+    "discountPercent": 10,
+    "discountAmount": 1600,
+    "discountReason": "",
+    "finalEstimatedAmount": 14400,
+    "actualAmountPaid": 0,
+    "remainingBalance": 14400,
+    "procedures": [
+      {
+        "id": "PROC-3522-1",
+        "toothNumber": "14",
+        "category": "Prosthodontics",
+        "diagnosis": "Missing tooth abutment",
+        "recommendedProcedure": "Ceramic Bridge Abutment",
+        "quantity": 1,
+        "unitCost": 8000,
+        "estimatedTotal": 8000,
+        "priority": "High",
+        "status": "Recommended",
+        "expectedDate": "",
+        "notes": ""
+      },
+      {
+        "id": "PROC-3522-2",
+        "toothNumber": "15",
+        "category": "Prosthodontics",
+        "diagnosis": "Pontic space",
+        "recommendedProcedure": "Ceramic Bridge Pontic",
+        "quantity": 1,
+        "unitCost": 8000,
+        "estimatedTotal": 8000,
+        "priority": "High",
+        "status": "Recommended",
+        "expectedDate": "",
+        "notes": ""
+      }
+    ]
+  },
+  {
+    "id": "TP-2026-653548-267",
+    "patientId": "JDC-PAT-1001",
+    "patientName": "Ananya Sharma",
+    "creationDate": "2026-11-18",
+    "validUntil": "2026-12-18",
+    "priority": "High",
+    "status": "Accepted",
+    "sharedWithPatient": true,
+    "doctorNotes": "Crown recommendation test",
+    "patientDecision": {
+      "status": "Accepted",
+      "decisionDate": "2026-11-18T06:34:13.551Z",
+      "decisionNotes": "I approve the monolithic zirconia crown estimate.",
+      "termsAccepted": true
+    },
+    "subtotal": 11500,
+    "discountPercent": 0,
+    "discountAmount": 0,
+    "discountReason": "",
+    "finalEstimatedAmount": 11500,
+    "actualAmountPaid": 0,
+    "remainingBalance": 11500,
+    "procedures": [
+      {
+        "id": "PROC-3547-1",
+        "toothNumber": "16",
+        "category": "Prosthodontics",
+        "diagnosis": "Post-endo",
+        "recommendedProcedure": "Zirconia Crown",
+        "quantity": 1,
+        "unitCost": 11500,
+        "estimatedTotal": 11500,
+        "priority": "High",
+        "status": "Accepted",
+        "expectedDate": "",
+        "notes": ""
+      }
+    ]
+  }
+]

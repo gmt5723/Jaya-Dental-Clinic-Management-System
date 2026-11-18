@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "id": "CHART-1003-V1",
+    "patientId": "JDC-PAT-1003",
+    "version": 1,
+    "recordDate": "2026-11-18T06:34:13.511Z",
+    "dentitionType": "Permanent",
+    "doctor": "Dr. K. Rama Lakshmi",
+    "doctorNotes": "Test diagnostic chart evaluation by Dr. K. Rama Lakshmi.",
+    "teeth": {
+      "24": {
+        "toothNumber": "24",
+        "fdiName": "Upper Left First Premolar",
+        "condition": "Existing Filling",
+        "conditionCode": "FIL",
+        "status": "Completed",
+        "surfaces": {
+          "mesial": false,
+          "distal": true,
+          "occlusal": true,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "Composite restoration intact",
+        "recommendedTreatment": "Routine observation"
+      }
+    }
+  }
+]

@@ -1,1 +1,50 @@
-[]
+[
+  {
+    "id": "THIST-653512-234",
+    "patientId": "JDC-PAT-1003",
+    "toothNumber": "24",
+    "date": "2026-11-18T06:34:13.512Z",
+    "condition": "Existing Filling",
+    "conditionCode": "OBS",
+    "surfaces": [
+      "distal",
+      "occlusal"
+    ],
+    "diagnosis": "Composite restoration intact",
+    "treatmentRecommended": "Routine observation",
+    "treatmentPerformed": "Composite polishing",
+    "clinicalNotes": "Class II DO restoration margins sound.",
+    "followUpInfo": "",
+    "recordedBy": "Dr. K. Rama Lakshmi"
+  },
+  {
+    "id": "THIST-653515-825",
+    "patientId": "JDC-PAT-1001",
+    "toothNumber": "16",
+    "date": "2026-11-18T06:34:13.515Z",
+    "condition": "Caries",
+    "conditionCode": "HLT",
+    "surfaces": [],
+    "diagnosis": "Initial occlusal pit caries",
+    "treatmentRecommended": "Excavation & GIC base",
+    "treatmentPerformed": "",
+    "clinicalNotes": "First clinical visit",
+    "followUpInfo": "",
+    "recordedBy": "Dr. K. Rama Lakshmi"
+  },
+  {
+    "id": "THIST-653517-495",
+    "patientId": "JDC-PAT-1001",
+    "toothNumber": "16",
+    "date": "2026-11-18T06:34:13.517Z",
+    "condition": "Root Canal Treated",
+    "conditionCode": "HLT",
+    "surfaces": [],
+    "diagnosis": "Completed obturation",
+    "treatmentRecommended": "Monolithic Zirconia Crown",
+    "treatmentPerformed": "",
+    "clinicalNotes": "Canals dry, asymptomatic",
+    "followUpInfo": "",
+    "recordedBy": "Dr. K. Rama Lakshmi"
+  }
+]

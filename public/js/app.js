@@ -396,7 +396,7 @@ const app = {
                 BDS, MDS (Prosthodontics, Crown & Bridge, Oral Implantology)
               </p>
               <p class="text-xs text-stone-500">
-                Chief Dental Surgeon • 14+ Years Experience • Reg. No: APDC/DENT/2012/8849
+                Chief Dental Surgeon • 14+ Years Experience • Reg. No: 3929 (TNDC)
               </p>
               <p class="text-xs text-stone-600 font-medium pt-1">
                 Helpline: <strong>9884065060</strong> • Email: <strong>Dentistrama@gmail.com</strong>
@@ -474,7 +474,7 @@ const app = {
           </div>
           <p class="text-stone-700 leading-relaxed font-medium">${equip.desc}</p>
           <div class="p-2.5 bg-maroon-50 rounded-xl text-maroon-900 text-[11px] font-semibold border border-maroon-200">
-            Equipped at Jaya Dental Clinic, Kakinada • Helpline: 9884065060
+            Equipped at Jaya Dental Clinic, West Mambalam, Chennai • Helpline: 9884065060
           </div>
         </div>
       `,

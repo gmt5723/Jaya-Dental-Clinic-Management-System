@@ -178,7 +178,7 @@ const portal = {
               </div>
               <h1 class="text-2xl font-black tracking-tight text-white">Welcome, ${p.name}</h1>
               <p class="text-xs text-rose-100">
-                Dr. K. Rama Lakshmi, BDS, MDS • Jaya Dental Clinic, Kakinada • Helpline: <a href="tel:9884065060" class="font-bold underline text-white">9884065060</a>
+                Dr. K. Rama Lakshmi, BDS • Jaya Dental Clinic, West Mambalam, Chennai • Helpline: <a href="tel:9884065060" class="font-bold underline text-white">9884065060</a>
               </p>
             </div>
           </div>
@@ -824,7 +824,7 @@ const portal = {
             <div>
               <h3 class="text-lg font-black text-stone-900 tracking-tight">Dental Implant Guide & FAQs</h3>
               <p class="text-xs text-stone-600 font-medium">By Dr. K. Rama Lakshmi, MDS (Oral Implantologist & Specialist Prosthodontist)</p>
-              <p class="text-[11px] text-stone-400 mt-0.5">Jaya Dental Clinic, Kakinada • Helpline: 9884065060</p>
+              <p class="text-[11px] text-stone-400 mt-0.5">Jaya Dental Clinic, West Mambalam, Chennai • Helpline: 9884065060</p>
             </div>
           </div>
           <button onclick="portal.openBookAppointmentModal()" 

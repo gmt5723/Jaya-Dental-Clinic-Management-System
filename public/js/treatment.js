@@ -606,7 +606,7 @@ const treatment = {
 
     const subject = encodeURIComponent(`Jaya Dental Clinic — Treatment Estimate (${plan.id})`);
     const body = encodeURIComponent(
-      `Dear ${patient.name},\n\nDr. K. Rama Lakshmi has prepared your clinical treatment estimate (${plan.id}) for an estimated amount of ₹${plan.finalEstimatedAmount.toLocaleString()}.\n\nPlease log in to your secure patient portal to review and accept the proposed plan.\n\nWarm regards,\nDr. K. Rama Lakshmi, BDS, MDS\nJaya Dental Clinic, Kakinada\nEmail: Dentistrama@gmail.com\nPhone / WhatsApp: 9884065060\nEquipped with Helios Scanner, SOL Laser & Genoray Papaya OPG`
+      `Dear ${patient.name},\n\nDr. K. Rama Lakshmi has prepared your clinical treatment estimate (${plan.id}) for an estimated amount of ₹${plan.finalEstimatedAmount.toLocaleString()}.\n\nPlease log in to your secure patient portal to review and accept the proposed plan.\n\nWarm regards,\nDr. K. Rama Lakshmi, BDS\nJaya Dental Clinic, West Mambalam, Chennai\nEmail: Dentistrama@gmail.com\nPhone / WhatsApp: 9884065060\nEquipped with Helios Scanner, SOL Laser & Genoray Papaya OPG`
     );
     window.open(`mailto:${patient.email || ''}?subject=${subject}&body=${body}`, '_blank');
     UI.toast('Email client launched with clinic details', 'success');
