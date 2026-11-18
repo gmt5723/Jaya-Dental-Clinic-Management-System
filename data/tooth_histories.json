@@ -1,0 +1,88 @@
+[
+  {
+    "id": "THIST-001",
+    "patientId": "JDC-PAT-1001",
+    "toothNumber": "16",
+    "date": "2026-09-10T11:00:00Z",
+    "condition": "Caries",
+    "conditionCode": "CAR",
+    "surfaces": [
+      "occlusal"
+    ],
+    "diagnosis": "Deep occlusal caries penetrating dentin, symptomatic irreversible pulpitis with tenderness to percussion",
+    "treatmentRecommended": "Root Canal Treatment + Core Buildup + Zirconia Crown",
+    "treatmentPerformed": "Diagnostic periapical radiograph taken; emergency access opening and pulpectomy performed; Ledermix dressing placed",
+    "clinicalNotes": "Canals located: MB1, MB2, DB, Palatal. Working lengths confirmed via electronic apex locator.",
+    "followUpInfo": "Schedule canal instrumentation and shaping in 5 days.",
+    "recordedBy": "Dr. K. Rama Lakshmi"
+  },
+  {
+    "id": "THIST-002",
+    "patientId": "JDC-PAT-1001",
+    "toothNumber": "16",
+    "date": "2026-11-05T12:00:00Z",
+    "condition": "Root Canal Treated",
+    "conditionCode": "RCT",
+    "surfaces": [
+      "occlusal"
+    ],
+    "diagnosis": "Canals fully cleaned, shaped to size 30/04, asymptomatic, canal dry",
+    "treatmentRecommended": "Crown placement (Monolithic Zirconia)",
+    "treatmentPerformed": "Warm vertical compaction obturation with AH Plus sealer and gutta-percha. Fiber post and dual-cure core composite buildup.",
+    "clinicalNotes": "Post-obturation radiograph shows hermetic seal to radiographic apex. Patient comfortable.",
+    "followUpInfo": "Crown tooth preparation scheduled for 2026-11-20.",
+    "recordedBy": "Dr. K. Rama Lakshmi"
+  },
+  {
+    "id": "THIST-003",
+    "patientId": "JDC-PAT-1002",
+    "toothNumber": "46",
+    "date": "2026-09-05T10:00:00Z",
+    "condition": "Implant",
+    "conditionCode": "IMP",
+    "surfaces": [
+      "occlusal"
+    ],
+    "diagnosis": "Longstanding edentulous posterior space with adequate bone width and height",
+    "treatmentRecommended": "Dental implant restoration",
+    "treatmentPerformed": "Surgical placement of Osstem TSIII implant fixture (4.5 x 10mm). Insertion torque 35 Ncm achieved. Healing abutment placed.",
+    "clinicalNotes": "Primary stability excellent. Post-op CBCT verified coaxial positioning with 2mm clearance from IAN.",
+    "followUpInfo": "Review soft tissue healing in 14 days and check osseointegration at 8 weeks.",
+    "recordedBy": "Dr. K. Rama Lakshmi"
+  },
+  {
+    "id": "THIST-004",
+    "patientId": "JDC-PAT-1004",
+    "toothNumber": "74",
+    "date": "2026-10-20T16:30:00Z",
+    "condition": "Caries",
+    "conditionCode": "CAR",
+    "surfaces": [
+      "occlusal"
+    ],
+    "diagnosis": "Primary molar pit caries confined to enamel and superficial dentin",
+    "treatmentRecommended": "GIC pediatric restoration",
+    "treatmentPerformed": "Caries excavation with slow speed round bur; cavity conditioning with polyacrylic acid",
+    "clinicalNotes": "Child cooperated well with tell-show-do technique.",
+    "followUpInfo": "Schedule final restoration and fluoride application.",
+    "recordedBy": "Dr. K. Rama Lakshmi"
+  },
+  {
+    "id": "THIST-191493-338",
+    "patientId": "JDC-PAT-1003",
+    "toothNumber": "24",
+    "date": "2026-11-18T04:29:51.493Z",
+    "condition": "Existing Filling",
+    "conditionCode": "OBS",
+    "surfaces": [
+      "distal",
+      "occlusal"
+    ],
+    "diagnosis": "Composite restoration intact",
+    "treatmentRecommended": "Routine observation",
+    "treatmentPerformed": "Composite polishing",
+    "clinicalNotes": "Class II DO restoration margins sound.",
+    "followUpInfo": "",
+    "recordedBy": "Dr. K. Rama Lakshmi"
+  }
+]

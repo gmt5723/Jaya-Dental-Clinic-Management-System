@@ -1,0 +1,218 @@
+[
+  {
+    "id": "TP-2026-001",
+    "patientId": "JDC-PAT-1001",
+    "patientName": "Ananya Sharma",
+    "creationDate": "2026-11-06",
+    "validUntil": "2026-12-06",
+    "priority": "High",
+    "status": "Accepted",
+    "sharedWithPatient": true,
+    "doctorNotes": "Patient completed RCT on tooth 16. Highly recommended to place a full-coverage monolithic zirconia crown to prevent coronal fracture and leakage. Full mouth ultrasonic scaling also advised.",
+    "patientDecision": {
+      "status": "Accepted",
+      "decisionDate": "2026-11-18T04:29:51.522Z",
+      "decisionNotes": "I approve the monolithic zirconia crown estimate.",
+      "termsAccepted": true
+    },
+    "subtotal": 13500,
+    "discountPercent": 5,
+    "discountAmount": 675,
+    "discountReason": "Festival Care Privilege (5% Doctor Courtesy)",
+    "finalEstimatedAmount": 12825,
+    "actualAmountPaid": 0,
+    "remainingBalance": 12825,
+    "procedures": [
+      {
+        "id": "PROC-101",
+        "toothNumber": "16",
+        "category": "Prosthodontics",
+        "diagnosis": "Endodontically treated molar requiring definitive coronal restoration",
+        "recommendedProcedure": "Monolithic Multi-layer Zirconia Crown (CAD/CAM)",
+        "quantity": 1,
+        "unitCost": 11500,
+        "estimatedTotal": 11500,
+        "priority": "High",
+        "status": "Accepted",
+        "expectedDate": "2026-11-20",
+        "notes": "10-year manufacturer warranty certificate included"
+      },
+      {
+        "id": "PROC-102",
+        "toothNumber": "Full Mouth",
+        "category": "Periodontics",
+        "diagnosis": "Generalized mild chronic marginal gingivitis with plaque accumulation",
+        "recommendedProcedure": "Full Mouth Ultrasonic Scaling and Stain Polishing",
+        "quantity": 1,
+        "unitCost": 2000,
+        "estimatedTotal": 2000,
+        "priority": "Medium",
+        "status": "Accepted",
+        "expectedDate": "2026-11-20",
+        "notes": "Oral hygiene instructions and interdental brushing demonstration"
+      }
+    ]
+  },
+  {
+    "id": "TP-2026-002",
+    "patientId": "JDC-PAT-1002",
+    "patientName": "Rajesh Verma",
+    "creationDate": "2026-09-08",
+    "validUntil": "2026-10-08",
+    "priority": "High",
+    "status": "Accepted",
+    "sharedWithPatient": true,
+    "doctorNotes": "Implant prosthetic rehabilitation phase for lower right first molar (46). Custom titanium abutment and screw-retained crown.",
+    "patientDecision": {
+      "status": "Accepted",
+      "decisionDate": "2026-09-12T14:45:00Z",
+      "decisionNotes": "I accept the proposed implant prosthesis estimate. Ready to proceed as scheduled.",
+      "termsAccepted": true
+    },
+    "subtotal": 35000,
+    "discountPercent": 0,
+    "discountAmount": 0,
+    "discountReason": "",
+    "finalEstimatedAmount": 35000,
+    "actualAmountPaid": 20000,
+    "remainingBalance": 15000,
+    "procedures": [
+      {
+        "id": "PROC-201",
+        "toothNumber": "46",
+        "category": "Implantology",
+        "diagnosis": "Missing tooth 46 undergoing implant osseointegration",
+        "recommendedProcedure": "Osstem TSIII Implant Fixture & Surgical Placement",
+        "quantity": 1,
+        "unitCost": 25000,
+        "estimatedTotal": 25000,
+        "priority": "High",
+        "status": "Completed",
+        "expectedDate": "2026-09-05",
+        "notes": "Surgical phase completed successfully on 2026-09-05"
+      },
+      {
+        "id": "PROC-202",
+        "toothNumber": "46",
+        "category": "Prosthodontics",
+        "diagnosis": "Implant prosthetic loading stage",
+        "recommendedProcedure": "Custom CAD/CAM Titanium Abutment + Zirconia Crown",
+        "quantity": 1,
+        "unitCost": 10000,
+        "estimatedTotal": 10000,
+        "priority": "High",
+        "status": "Scheduled",
+        "expectedDate": "2026-11-18",
+        "notes": "Scheduled for clinical impression and soft tissue scan"
+      }
+    ]
+  },
+  {
+    "id": "TP-2026-003",
+    "patientId": "JDC-PAT-1003",
+    "patientName": "Priya Rao",
+    "creationDate": "2026-10-10",
+    "validUntil": "2026-11-10",
+    "priority": "Medium",
+    "status": "Accepted",
+    "sharedWithPatient": true,
+    "doctorNotes": "Aesthetic restorative treatment and prophylactic oral prophylaxis.",
+    "patientDecision": {
+      "status": "Accepted",
+      "decisionDate": "2026-10-12T09:15:00Z",
+      "decisionNotes": "Approved by patient online via portal.",
+      "termsAccepted": true
+    },
+    "subtotal": 4500,
+    "discountPercent": 0,
+    "discountAmount": 0,
+    "discountReason": "",
+    "finalEstimatedAmount": 4500,
+    "actualAmountPaid": 4500,
+    "remainingBalance": 0,
+    "procedures": [
+      {
+        "id": "PROC-301",
+        "toothNumber": "24",
+        "category": "Restorative",
+        "diagnosis": "Distal surface superficial enamel-dentin caries",
+        "recommendedProcedure": "Direct Composite Resin Aesthetic Restoration (Class II)",
+        "quantity": 1,
+        "unitCost": 2500,
+        "estimatedTotal": 2500,
+        "priority": "Medium",
+        "status": "Completed",
+        "expectedDate": "2026-10-15",
+        "notes": "Shade A2 nanohybrid composite placed"
+      },
+      {
+        "id": "PROC-302",
+        "toothNumber": "Full Mouth",
+        "category": "Periodontics",
+        "diagnosis": "Preventive routine maintenance",
+        "recommendedProcedure": "Full Mouth Prophylaxis & Fluoride Polish",
+        "quantity": 1,
+        "unitCost": 2000,
+        "estimatedTotal": 2000,
+        "priority": "Routine",
+        "status": "Completed",
+        "expectedDate": "2026-10-15",
+        "notes": "Completed"
+      }
+    ]
+  },
+  {
+    "id": "TP-2026-191498-820",
+    "patientId": "JDC-PAT-1002",
+    "patientName": "Rajesh Verma",
+    "creationDate": "2026-11-18",
+    "validUntil": "2026-12-18",
+    "priority": "High",
+    "status": "Estimate Shared",
+    "sharedWithPatient": true,
+    "doctorNotes": "Multi-unit prosthetic bridge estimate.",
+    "patientDecision": {
+      "status": "Pending",
+      "decisionDate": null,
+      "decisionNotes": "",
+      "termsAccepted": false
+    },
+    "subtotal": 16000,
+    "discountPercent": 10,
+    "discountAmount": 1600,
+    "discountReason": "",
+    "finalEstimatedAmount": 14400,
+    "actualAmountPaid": 0,
+    "remainingBalance": 14400,
+    "procedures": [
+      {
+        "id": "PROC-1497-1",
+        "toothNumber": "14",
+        "category": "Prosthodontics",
+        "diagnosis": "Missing tooth abutment",
+        "recommendedProcedure": "Ceramic Bridge Abutment",
+        "quantity": 1,
+        "unitCost": 8000,
+        "estimatedTotal": 8000,
+        "priority": "High",
+        "status": "Recommended",
+        "expectedDate": "",
+        "notes": ""
+      },
+      {
+        "id": "PROC-1497-2",
+        "toothNumber": "15",
+        "category": "Prosthodontics",
+        "diagnosis": "Pontic space",
+        "recommendedProcedure": "Ceramic Bridge Pontic",
+        "quantity": 1,
+        "unitCost": 8000,
+        "estimatedTotal": 8000,
+        "priority": "High",
+        "status": "Recommended",
+        "expectedDate": "",
+        "notes": ""
+      }
+    ]
+  }
+]

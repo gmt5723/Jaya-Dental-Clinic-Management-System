@@ -1,0 +1,705 @@
+// Jaya Dental Clinic - Module 2: Interactive Digital Dental Chart (Odontogram)
+const odontogram = {
+  currentPatientId: null,
+  activeChart: null,
+  historyCharts: [],
+  selectedTooth: null,
+  dentitionFilter: 'Permanent', // 'Permanent' | 'Primary' | 'Mixed'
+  compareMode: false,
+  comparisonVersionId: null,
+
+  async init(patientId) {
+    this.currentPatientId = patientId;
+    await this.loadData();
+    this.render();
+  },
+
+  async loadData() {
+    if (!this.currentPatientId) return;
+    try {
+      const data = await API.getDentalCharts(this.currentPatientId);
+      this.activeChart = data.activeChart || {
+        patientId: this.currentPatientId,
+        dentitionType: this.dentitionFilter,
+        teeth: {}
+      };
+      this.historyCharts = data.historyCharts || [];
+    } catch (err) {
+      console.error('Error loading dental chart data:', err);
+      UI.toast('Could not load dental charts', 'error');
+    }
+  },
+
+  render() {
+    const container = document.getElementById('odontogram-container');
+    if (!container) return;
+
+    const patient = app.getPatient(this.currentPatientId);
+    if (!patient) {
+      container.innerHTML = `
+        <div class="bg-white rounded-3xl p-12 text-center border border-stone-200">
+          <p class="text-stone-500 font-medium">Please select a patient to view or update their dental chart.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      <!-- CHART HEADER & CLINICAL TOOLBAR -->
+      <div class="bg-white rounded-3xl p-6 border border-stone-200/80 shadow-sm space-y-5">
+        
+        <div class="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <div class="flex items-center space-x-3">
+              <h2 class="text-xl font-bold text-stone-900">Interactive Digital Odontogram</h2>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-sage-100 text-sage-800 border border-sage-200">
+                Chart Version: ${this.activeChart.version || 1}
+              </span>
+            </div>
+            <p class="text-xs text-stone-500 mt-1">
+              FDI Two-Digit World Dental Federation Standard • iPad Touch Optimized • Multi-Surface Diagnostic Chart
+            </p>
+          </div>
+
+          <!-- Controls: Dentition Switcher, History Compare, Print Report -->
+          <div class="flex items-center space-x-2 flex-wrap gap-2">
+            
+            <!-- Dentition Selector -->
+            <div class="bg-stone-100 p-1 rounded-xl flex items-center space-x-1 border border-stone-200 text-xs font-semibold">
+              <button onclick="odontogram.setDentition('Permanent')" 
+                      class="px-3 py-1.5 rounded-lg transition-all ${this.dentitionFilter === 'Permanent' ? 'bg-white text-sage-800 shadow-sm' : 'text-stone-600'}">
+                Permanent (32)
+              </button>
+              <button onclick="odontogram.setDentition('Primary')" 
+                      class="px-3 py-1.5 rounded-lg transition-all ${this.dentitionFilter === 'Primary' ? 'bg-white text-sage-800 shadow-sm' : 'text-stone-600'}">
+                Primary (20)
+              </button>
+              <button onclick="odontogram.setDentition('Mixed')" 
+                      class="px-3 py-1.5 rounded-lg transition-all ${this.dentitionFilter === 'Mixed' ? 'bg-white text-sage-800 shadow-sm' : 'text-stone-600'}">
+                Mixed (All)
+              </button>
+            </div>
+
+            <!-- Version History / Comparison Selector -->
+            <div class="flex items-center space-x-1.5">
+              <select onchange="odontogram.onSelectComparison(this.value)" 
+                      class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-stone-700">
+                <option value="">Compare History...</option>
+                ${this.historyCharts.map(c => `
+                  <option value="${c.id}">Version ${c.version} (${new Date(c.recordDate).toLocaleDateString()})</option>
+                `).join('')}
+              </select>
+            </div>
+
+            <!-- Printable / Download Dental Chart Report Button -->
+            <button onclick="odontogram.printReport()" 
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 flex items-center space-x-1.5 transition-colors">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Print Chart</span>
+            </button>
+
+          </div>
+        </div>
+
+        <!-- ACCESSIBILITY LEGEND & STATUS GUIDELINES -->
+        <!-- "Do not use colour alone to distinguish clinical conditions; include labels or symbols for accessibility." -->
+        <div class="bg-stone-50/70 p-4 rounded-2xl border border-stone-200/60 text-xs space-y-2">
+          <div class="flex items-center justify-between text-stone-600 font-semibold mb-1">
+            <span class="flex items-center space-x-1 text-sage-800">
+              <i data-lucide="info" class="w-3.5 h-3.5 text-sage-600"></i>
+              <span>Clinical Diagnostic Legend & Accessibility Symbols:</span>
+            </span>
+            <span class="text-stone-400">Tap any tooth to diagnose surfaces & prescribe procedures</span>
+          </div>
+          <div class="flex flex-wrap gap-2 items-center">
+            ${Object.keys(UI.CONDITIONS).map(cond => UI.renderConditionBadge(cond)).join('')}
+          </div>
+          <div class="flex items-center space-x-4 pt-1 text-[11px] text-stone-500 border-t border-stone-200/50">
+            <span class="font-medium">Lifecycle Stages:</span>
+            <span class="inline-flex items-center space-x-1">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span>Existing Condition</span>
+            </span>
+            <span class="inline-flex items-center space-x-1">
+              <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+              <span>Planned Procedure</span>
+            </span>
+            <span class="inline-flex items-center space-x-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+              <span>Completed Procedure</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- MAIN ODONTOGRAM JAW ARCHES (UPPER & LOWER) -->
+        <div class="space-y-6 pt-2">
+          
+          <!-- UPPER JAW ARCH -->
+          <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs space-y-3">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sage-600"></span>
+                <span class="text-sm font-bold text-stone-800">Maxilla (Upper Jaw)</span>
+              </div>
+              <div class="text-xs font-semibold text-stone-400 flex space-x-8">
+                <span>◀ Patient Right (Q1 / Q5)</span>
+                <span>Patient Left (Q2 / Q6) ▶</span>
+              </div>
+            </div>
+
+            <!-- Upper Arches -->
+            <div class="overflow-x-auto pb-2">
+              <!-- Upper Permanent (18 -> 11 | 21 -> 28) -->
+              ${this.dentitionFilter !== 'Primary' ? `
+                <div class="flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-[720px] mb-3">
+                  ${this.renderJawTeeth(['18','17','16','15','14','13','12','11'], true)}
+                  <div class="w-px h-20 bg-stone-300 mx-2"></div>
+                  ${this.renderJawTeeth(['21','22','23','24','25','26','27','28'], true)}
+                </div>
+              ` : ''}
+
+              <!-- Upper Primary (55 -> 51 | 61 -> 65) -->
+              ${this.dentitionFilter !== 'Permanent' ? `
+                <div class="flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-[720px] bg-amber-50/40 p-2 rounded-xl">
+                  <span class="text-[10px] font-bold text-amber-800 uppercase px-2">Primary Arch:</span>
+                  ${this.renderJawTeeth(['55','54','53','52','51'], true)}
+                  <div class="w-px h-16 bg-amber-200 mx-2"></div>
+                  ${this.renderJawTeeth(['61','62','63','64','65'], true)}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- MIDLINE OCCLUSAL PLANE SEPARATOR -->
+          <div class="relative flex py-1 items-center">
+            <div class="flex-grow border-t-2 border-dashed border-stone-200"></div>
+            <span class="flex-shrink mx-4 text-xs font-bold text-stone-400 uppercase tracking-widest bg-ivory-100 px-3">
+              Occlusal Plane / Midline
+            </span>
+            <div class="flex-grow border-t-2 border-dashed border-stone-200"></div>
+          </div>
+
+          <!-- LOWER JAW ARCH -->
+          <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs space-y-3">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sage-600"></span>
+                <span class="text-sm font-bold text-stone-800">Mandible (Lower Jaw)</span>
+              </div>
+              <div class="text-xs font-semibold text-stone-400 flex space-x-8">
+                <span>◀ Patient Right (Q4 / Q8)</span>
+                <span>Patient Left (Q3 / Q7) ▶</span>
+              </div>
+            </div>
+
+            <!-- Lower Arches -->
+            <div class="overflow-x-auto pb-2">
+              <!-- Lower Primary (85 -> 81 | 71 -> 75) -->
+              ${this.dentitionFilter !== 'Permanent' ? `
+                <div class="flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-[720px] bg-amber-50/40 p-2 rounded-xl mb-3">
+                  <span class="text-[10px] font-bold text-amber-800 uppercase px-2">Primary Arch:</span>
+                  ${this.renderJawTeeth(['85','84','83','82','81'], false)}
+                  <div class="w-px h-16 bg-amber-200 mx-2"></div>
+                  ${this.renderJawTeeth(['71','72','73','74','75'], false)}
+                </div>
+              ` : ''}
+
+              <!-- Lower Permanent (48 -> 41 | 31 -> 38) -->
+              ${this.dentitionFilter !== 'Primary' ? `
+                <div class="flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-[720px]">
+                  ${this.renderJawTeeth(['48','47','46','45','44','43','42','41'], false)}
+                  <div class="w-px h-20 bg-stone-300 mx-2"></div>
+                  ${this.renderJawTeeth(['31','32','33','34','35','36','37','38'], false)}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+        </div>
+
+        <!-- DOCTOR GENERAL EXAMINATION NOTES -->
+        <div class="pt-4 border-t border-stone-200">
+          <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">
+            Doctor Clinical Notes & Full-Mouth Diagnostic Assessment:
+          </label>
+          <textarea id="chart-general-notes" rows="2" 
+                    placeholder="Enter clinical notes, soft tissue remarks, plaque score, or bite observations..."
+                    class="w-full text-sm rounded-xl border border-stone-200 p-3 focus:ring-2 focus:ring-sage-500">${this.activeChart.doctorNotes || ''}</textarea>
+          <div class="flex justify-end mt-2">
+            <button onclick="odontogram.saveChartNotes()" 
+                    class="px-4 py-2 rounded-xl text-xs font-bold bg-sage-700 text-white hover:bg-sage-800 transition-colors shadow-sm">
+              Save Examination Notes
+            </button>
+          </div>
+        </div>
+
+      </div>
+    `;
+
+    if (window.lucide) lucide.createIcons();
+  },
+
+  // Render group of teeth cards
+  renderJawTeeth(toothNumbers, isUpper) {
+    return toothNumbers.map(num => {
+      const toothRecord = (this.activeChart.teeth || {})[num];
+      const condition = toothRecord?.condition || 'Healthy';
+      const condMeta = UI.CONDITIONS[condition] || UI.CONDITIONS['Healthy'];
+      const status = toothRecord?.status || 'Existing';
+      const isSelected = this.selectedTooth === num;
+
+      return `
+        <div onclick="odontogram.selectTooth('${num}')"
+             class="tooth-card touch-target relative flex flex-col items-center p-2 rounded-2xl bg-white border border-stone-200 hover:border-sage-400 cursor-pointer shadow-xs min-w-[50px] sm:min-w-[58px] ${isSelected ? 'selected' : ''}"
+             title="${UI.FDI.getDetails(num).name}">
+          
+          <!-- Tooth Number (FDI) -->
+          <span class="text-xs font-black text-stone-800 mb-1">${num}</span>
+
+          <!-- Tooth SVG Representation with condition indicator -->
+          <div class="w-9 h-11 relative flex items-center justify-center">
+            ${this.renderMiniToothSvg(condition, toothRecord?.surfaces, isUpper)}
+          </div>
+
+          <!-- Condition & Symbol Badge -->
+          <div class="mt-1.5 text-center">
+            <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded ${condMeta.class}">
+              ${condMeta.symbol} ${condMeta.code}
+            </span>
+          </div>
+
+          <!-- Status Indicator Dot -->
+          <div class="absolute top-1.5 right-1.5">
+            <span class="w-2 h-2 rounded-full inline-block ${status === 'Completed' ? 'bg-emerald-500' : status === 'Planned' ? 'bg-blue-500' : 'bg-amber-400'}"></span>
+          </div>
+
+        </div>
+      `;
+    }).join('');
+  },
+
+  // Generates SVG representation for tooth card
+  renderMiniToothSvg(condition, surfaces = {}, isUpper = true) {
+    const meta = UI.CONDITIONS[condition] || UI.CONDITIONS['Healthy'];
+    const isMissing = condition === 'Missing';
+    const hasCrown = condition === 'Crown';
+    const isImplant = condition === 'Implant';
+    const isRct = condition === 'Root Canal Treated';
+
+    // Highlight color
+    const fillColor = meta.color;
+
+    return `
+      <svg viewBox="0 0 40 50" class="w-full h-full">
+        <!-- Crown / Anatomical boundary -->
+        <rect x="5" y="10" width="30" height="28" rx="6" 
+              fill="${hasCrown ? '#FEF3C7' : '#FFFFFF'}" 
+              stroke="${hasCrown ? '#F59E0B' : '#D1D5DB'}" stroke-width="1.8"/>
+
+        <!-- Interactive surface quadrants indicator inside tooth -->
+        <!-- Center (Occlusal / Incisal) -->
+        <rect x="14" y="19" width="12" height="10" rx="2" 
+              fill="${surfaces?.occlusal ? '#EF4444' : '#F3F4F6'}" 
+              stroke="#E5E7EB" stroke-width="0.8"/>
+        
+        <!-- Mesial / Distal / Buccal / Lingual mini indicators -->
+        <path d="M5 10 L14 19 L14 29 L5 38 Z" fill="${surfaces?.mesial ? '#EF4444' : '#FAFAFA'}" stroke="#E5E7EB" stroke-width="0.5"/>
+        <path d="M35 10 L26 19 L26 29 L35 38 Z" fill="${surfaces?.distal ? '#EF4444' : '#FAFAFA'}" stroke="#E5E7EB" stroke-width="0.5"/>
+        <path d="M5 10 L35 10 L26 19 L14 19 Z" fill="${surfaces?.buccal ? '#EF4444' : '#FAFAFA'}" stroke="#E5E7EB" stroke-width="0.5"/>
+        <path d="M5 38 L35 38 L26 29 L14 29 Z" fill="${surfaces?.lingual ? '#EF4444' : '#FAFAFA'}" stroke="#E5E7EB" stroke-width="0.5"/>
+
+        ${isMissing ? `
+          <!-- Crossed out for missing -->
+          <line x1="4" y1="8" x2="36" y2="42" stroke="#6B7280" stroke-width="3" stroke-linecap="round"/>
+          <line x1="36" y1="8" x2="4" y2="42" stroke="#6B7280" stroke-width="3" stroke-linecap="round"/>
+        ` : ''}
+
+        ${isRct ? `
+          <!-- Root Canal Treated Red/Purple central canal line -->
+          <line x1="20" y1="5" x2="20" y2="45" stroke="#8B5CF6" stroke-width="2.5" stroke-dasharray="2 1"/>
+        ` : ''}
+
+        ${isImplant ? `
+          <!-- Screw threads for implant -->
+          <line x1="12" y1="40" x2="28" y2="40" stroke="#06B6D4" stroke-width="2"/>
+          <line x1="14" y1="44" x2="26" y2="44" stroke="#06B6D4" stroke-width="2"/>
+        ` : ''}
+      </svg>
+    `;
+  },
+
+  // Doctor taps tooth -> open iPad Slide-over Drawer
+  async selectTooth(toothNum) {
+    this.selectedTooth = toothNum;
+    const toothDetails = UI.FDI.getDetails(toothNum);
+    const toothRecord = (this.activeChart.teeth || {})[toothNum] || {
+      toothNumber: toothNum,
+      fdiName: toothDetails.name,
+      condition: 'Healthy',
+      conditionCode: 'HLT',
+      status: 'Existing',
+      surfaces: { mesial: false, distal: false, occlusal: false, buccal: false, lingual: false },
+      diagnosisNotes: '',
+      recommendedTreatment: ''
+    };
+
+    // Fetch individual tooth history
+    let toothHistories = [];
+    try {
+      const res = await API.getToothHistory(this.currentPatientId, toothNum);
+      toothHistories = res.histories || [];
+    } catch (e) {
+      console.warn('History fetch error:', e);
+    }
+
+    this.renderDrawer(toothRecord, toothDetails, toothHistories);
+    this.openDrawer();
+  },
+
+  renderDrawer(tooth, meta, histories) {
+    const drawerContent = document.getElementById('ipad-drawer-content');
+    if (!drawerContent) return;
+
+    const currentCondition = tooth.condition || 'Healthy';
+    const currentStatus = tooth.status || 'Existing';
+    const surfaces = tooth.surfaces || { mesial: false, distal: false, occlusal: false, buccal: false, lingual: false };
+
+    drawerContent.innerHTML = `
+      <div class="space-y-5">
+        
+        <!-- Header -->
+        <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="w-8 h-8 rounded-xl bg-sage-700 text-white font-black flex items-center justify-center text-sm">
+                ${tooth.toothNumber}
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-stone-900">${meta.name}</h3>
+                <span class="text-xs text-stone-500">Quadrant ${meta.quad} • ${meta.type.toUpperCase()}</span>
+              </div>
+            </div>
+          </div>
+          <button onclick="odontogram.closeDrawer()" class="p-2 text-stone-400 hover:text-stone-700 rounded-full hover:bg-stone-100">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Condition Selector Form -->
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">
+              Clinical Condition:
+            </label>
+            <select id="tooth-cond-select" onchange="odontogram.onConditionChange(this.value)"
+                    class="w-full text-sm font-semibold rounded-xl border border-stone-200 p-2.5 bg-stone-50 focus:ring-2 focus:ring-sage-500">
+              ${Object.keys(UI.CONDITIONS).map(cond => `
+                <option value="${cond}" ${cond === currentCondition ? 'selected' : ''}>
+                  ${UI.CONDITIONS[cond].symbol} [${UI.CONDITIONS[cond].code}] ${cond}
+                </option>
+              `).join('')}
+            </select>
+          </div>
+
+          <!-- Status: Existing vs Planned vs Completed -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">
+              Procedure Lifecycle Status:
+            </label>
+            <div class="grid grid-cols-3 gap-2 text-xs font-semibold">
+              <label class="flex items-center space-x-2 p-2.5 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
+                <input type="radio" name="toothStatus" value="Existing" ${currentStatus === 'Existing' ? 'checked' : ''} class="text-amber-600">
+                <span>Existing</span>
+              </label>
+              <label class="flex items-center space-x-2 p-2.5 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
+                <input type="radio" name="toothStatus" value="Planned" ${currentStatus === 'Planned' ? 'checked' : ''} class="text-blue-600">
+                <span>Planned</span>
+              </label>
+              <label class="flex items-center space-x-2 p-2.5 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
+                <input type="radio" name="toothStatus" value="Completed" ${currentStatus === 'Completed' ? 'checked' : ''} class="text-emerald-600">
+                <span>Completed</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 5-Surface Interactive Selector -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider text-stone-500">
+                Involved Tooth Surfaces:
+              </label>
+              <span class="text-[11px] text-stone-400">Tap to toggle surface</span>
+            </div>
+            
+            <div class="flex items-center justify-center p-3 bg-stone-50 rounded-2xl border border-stone-200">
+              <!-- Interactive 5-Surface SVG Anatomogram -->
+              <svg viewBox="0 0 100 100" class="w-32 h-32 select-none">
+                <!-- Center: Occlusal / Incisal -->
+                <rect id="surf-occlusal" onclick="odontogram.toggleSurface('occlusal')" 
+                      x="32" y="32" width="36" height="36" rx="4"
+                      class="tooth-surface ${surfaces.occlusal ? 'active' : ''}" 
+                      fill="${surfaces.occlusal ? '#EF4444' : '#E2E8F0'}" stroke="#94A3B8" stroke-width="1.5"/>
+                <text x="50" y="53" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155" pointer-events="none">O / I</text>
+
+                <!-- Buccal / Facial (Top) -->
+                <polygon id="surf-buccal" onclick="odontogram.toggleSurface('buccal')" 
+                         points="10,10 90,10 68,32 32,32"
+                         class="tooth-surface ${surfaces.buccal ? 'active' : ''}" 
+                         fill="${surfaces.buccal ? '#EF4444' : '#F1F5F9'}" stroke="#94A3B8" stroke-width="1.5"/>
+                <text x="50" y="24" text-anchor="middle" font-size="9" font-weight="bold" fill="#334155" pointer-events="none">Buccal (B)</text>
+
+                <!-- Lingual / Palatal (Bottom) -->
+                <polygon id="surf-lingual" onclick="odontogram.toggleSurface('lingual')" 
+                         points="32,68 68,68 90,90 10,90"
+                         class="tooth-surface ${surfaces.lingual ? 'active' : ''}" 
+                         fill="${surfaces.lingual ? '#EF4444' : '#F1F5F9'}" stroke="#94A3B8" stroke-width="1.5"/>
+                <text x="50" y="82" text-anchor="middle" font-size="9" font-weight="bold" fill="#334155" pointer-events="none">Lingual (L)</text>
+
+                <!-- Mesial (Left) -->
+                <polygon id="surf-mesial" onclick="odontogram.toggleSurface('mesial')" 
+                         points="10,10 32,32 32,68 10,90"
+                         class="tooth-surface ${surfaces.mesial ? 'active' : ''}" 
+                         fill="${surfaces.mesial ? '#EF4444' : '#F1F5F9'}" stroke="#94A3B8" stroke-width="1.5"/>
+                <text x="21" y="53" text-anchor="middle" font-size="9" font-weight="bold" fill="#334155" pointer-events="none">M</text>
+
+                <!-- Distal (Right) -->
+                <polygon id="surf-distal" onclick="odontogram.toggleSurface('distal')" 
+                         points="90,10 90,90 68,68 68,32"
+                         class="tooth-surface ${surfaces.distal ? 'active' : ''}" 
+                         fill="${surfaces.distal ? '#EF4444' : '#F1F5F9'}" stroke="#94A3B8" stroke-width="1.5"/>
+                <text x="79" y="53" text-anchor="middle" font-size="9" font-weight="bold" fill="#334155" pointer-events="none">D</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Diagnosis & Clinical Findings -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">
+              Diagnosis & Clinical Findings:
+            </label>
+            <input type="text" id="tooth-diagnosis-input" value="${tooth.diagnosisNotes || ''}" 
+                   placeholder="e.g. Irreversible pulpitis, Class II DO caries, fractured cusp..."
+                   class="w-full text-sm rounded-xl border border-stone-200 p-2.5 focus:ring-2 focus:ring-sage-500">
+          </div>
+
+          <!-- Recommended Treatment -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">
+              Recommended Procedure:
+            </label>
+            <input type="text" id="tooth-treatment-input" value="${tooth.recommendedTreatment || ''}" 
+                   placeholder="e.g. Single Visit RCT + Monolithic Zirconia Crown..."
+                   class="w-full text-sm rounded-xl border border-stone-200 p-2.5 focus:ring-2 focus:ring-sage-500">
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="space-y-2 pt-2">
+            <button onclick="odontogram.saveToothChanges()" 
+                    class="w-full py-3 rounded-xl text-sm font-bold bg-sage-700 text-white hover:bg-sage-800 transition-colors shadow-sm flex items-center justify-center space-x-2">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Save Tooth Clinical Record</span>
+            </button>
+
+            <!-- Workflow B Connector: "Create Treatment Plan" -->
+            <button onclick="odontogram.createPlanFromTooth()" 
+                    class="w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 transition-colors flex items-center justify-center space-x-2">
+              <i data-lucide="folder-plus" class="w-4 h-4 text-emerald-600"></i>
+              <span>Add to Treatment Plan & Estimate (Workflow B)</span>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- INDIVIDUAL TOOTH HISTORY AUDIT TRAIL -->
+        <!-- "Every tooth must have its own history." -->
+        <div class="pt-4 border-t border-stone-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center space-x-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5 text-sage-600"></i>
+              <span>Tooth ${tooth.toothNumber} Clinical History (${histories.length} records)</span>
+            </h4>
+          </div>
+
+          ${histories.length === 0 ? `
+            <p class="text-xs text-stone-400 italic">No prior clinical history recorded for this tooth.</p>
+          ` : `
+            <div class="space-y-3 max-h-56 overflow-y-auto pr-1">
+              ${histories.map(h => `
+                <div class="p-3 bg-stone-50 rounded-xl border border-stone-200/80 text-xs space-y-1">
+                  <div class="flex items-center justify-between text-stone-500">
+                    <span class="font-bold text-stone-800">${new Date(h.date).toLocaleDateString()}</span>
+                    <span>${UI.renderConditionBadge(h.condition)}</span>
+                  </div>
+                  <div class="text-stone-700 font-medium">Diagnosis: ${h.diagnosis || 'None specified'}</div>
+                  ${h.treatmentPerformed ? `<div class="text-emerald-700">Performed: ${h.treatmentPerformed}</div>` : ''}
+                  ${h.clinicalNotes ? `<div class="text-stone-500 italic">Notes: "${h.clinicalNotes}"</div>` : ''}
+                  <div class="text-[10px] text-stone-400">Recorded by: ${h.recordedBy}</div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+      </div>
+    `;
+
+    if (window.lucide) lucide.createIcons({ root: drawerContent });
+  },
+
+  toggleSurface(surfaceName) {
+    const toothRecord = (this.activeChart.teeth || {})[this.selectedTooth] || {};
+    if (!toothRecord.surfaces) {
+      toothRecord.surfaces = { mesial: false, distal: false, occlusal: false, buccal: false, lingual: false };
+    }
+    toothRecord.surfaces[surfaceName] = !toothRecord.surfaces[surfaceName];
+
+    // Toggle active state in SVG
+    const el = document.getElementById(`surf-${surfaceName}`);
+    if (el) {
+      el.classList.toggle('active', toothRecord.surfaces[surfaceName]);
+      el.setAttribute('fill', toothRecord.surfaces[surfaceName] ? '#EF4444' : (surfaceName === 'occlusal' ? '#E2E8F0' : '#F1F5F9'));
+    }
+  },
+
+  async saveToothChanges() {
+    if (!this.selectedTooth || !this.currentPatientId) return;
+
+    const condition = document.getElementById('tooth-cond-select').value;
+    const statusRadio = document.querySelector('input[name="toothStatus"]:checked');
+    const status = statusRadio ? statusRadio.value : 'Existing';
+    const diagnosisNotes = document.getElementById('tooth-diagnosis-input').value;
+    const recommendedTreatment = document.getElementById('tooth-treatment-input').value;
+
+    const toothDetails = UI.FDI.getDetails(this.selectedTooth);
+    const existingTooth = (this.activeChart.teeth || {})[this.selectedTooth] || {};
+    const surfaces = existingTooth.surfaces || { mesial: false, distal: false, occlusal: false, buccal: false, lingual: false };
+
+    // Update active chart object
+    if (!this.activeChart.teeth) this.activeChart.teeth = {};
+    this.activeChart.teeth[this.selectedTooth] = {
+      toothNumber: this.selectedTooth,
+      fdiName: toothDetails.name,
+      condition,
+      conditionCode: (UI.CONDITIONS[condition] || {}).code || 'OBS',
+      status,
+      surfaces,
+      diagnosisNotes,
+      recommendedTreatment,
+      lastUpdated: new Date().toISOString()
+    };
+
+    // Prepare tooth history audit record
+    const historyEntry = {
+      toothNumber: this.selectedTooth,
+      condition,
+      conditionCode: (UI.CONDITIONS[condition] || {}).code || 'OBS',
+      surfaces: Object.keys(surfaces).filter(k => surfaces[k]),
+      diagnosis: diagnosisNotes,
+      treatmentRecommended: recommendedTreatment,
+      treatmentPerformed: status === 'Completed' ? recommendedTreatment : '',
+      clinicalNotes: `Condition recorded as ${condition} (${status}).`,
+      followUpInfo: status === 'Planned' ? 'Procedure scheduled in treatment plan.' : ''
+    };
+
+    try {
+      const res = await API.saveDentalChart({
+        patientId: this.currentPatientId,
+        dentitionType: this.dentitionFilter,
+        teeth: this.activeChart.teeth,
+        doctorNotes: this.activeChart.doctorNotes,
+        toothHistoryEntry: historyEntry
+      });
+
+      UI.toast(`Tooth ${this.selectedTooth} saved to clinical record`, 'success');
+      this.closeDrawer();
+      await this.loadData();
+      this.render();
+    } catch (err) {
+      console.error('Failed to save tooth chart:', err);
+      UI.toast('Failed to save dental chart', 'error');
+    }
+  },
+
+  // Workflow B: One-click "Create Treatment Plan from Tooth"
+  createPlanFromTooth() {
+    const toothNum = this.selectedTooth;
+    const toothRecord = (this.activeChart.teeth || {})[toothNum] || {};
+    const diagnosis = document.getElementById('tooth-diagnosis-input')?.value || toothRecord.diagnosisNotes || 'Caries / Endodontic involvement';
+    const procedure = document.getElementById('tooth-treatment-input')?.value || toothRecord.recommendedTreatment || 'Comprehensive restoration';
+
+    this.closeDrawer();
+
+    // Switch to Treatment Planning tab and pre-fill procedure
+    app.switchDoctorTab('treatment');
+    treatment.openNewPlanModal({
+      patientId: this.currentPatientId,
+      initialTooth: toothNum,
+      initialDiagnosis: diagnosis,
+      initialProcedure: procedure
+    });
+  },
+
+  async saveChartNotes() {
+    const notes = document.getElementById('chart-general-notes').value;
+    this.activeChart.doctorNotes = notes;
+    try {
+      await API.saveDentalChart({
+        patientId: this.currentPatientId,
+        dentitionType: this.dentitionFilter,
+        teeth: this.activeChart.teeth,
+        doctorNotes: notes
+      });
+      UI.toast('Clinical examination notes saved', 'success');
+    } catch (e) {
+      UI.toast('Error saving notes', 'error');
+    }
+  },
+
+  setDentition(type) {
+    this.dentitionFilter = type;
+    this.render();
+  },
+
+  onSelectComparison(versionId) {
+    if (!versionId) return;
+    const target = this.historyCharts.find(c => c.id === versionId);
+    if (!target) return;
+
+    UI.modal({
+      title: `Compare Chart: Version ${target.version} vs Current`,
+      bodyHtml: `
+        <div class="space-y-3 text-xs">
+          <p class="font-medium text-stone-600">Recorded on: ${new Date(target.recordDate).toLocaleString()}</p>
+          <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">
+            <h5 class="font-bold text-stone-800 mb-1">Recorded Conditions at Version ${target.version}:</h5>
+            <ul class="list-disc list-inside space-y-1 text-stone-600">
+              ${Object.values(target.teeth || {}).map(t => `
+                <li><strong>Tooth ${t.toothNumber} (${t.fdiName}):</strong> ${t.condition} [${t.status}] — ${t.diagnosisNotes || 'No notes'}</li>
+              `).join('')}
+            </ul>
+          </div>
+          <p class="text-stone-500">Historical chart records are immutable audit logs preserved for medical-legal compliance.</p>
+        </div>
+      `,
+      confirmText: 'Close Comparison'
+    });
+  },
+
+  printReport() {
+    const patient = app.getPatient(this.currentPatientId);
+    pdfGen.generateDentalChartReport(patient, this.activeChart);
+  },
+
+  openDrawer() {
+    document.getElementById('ipad-drawer-backdrop')?.classList.remove('hidden');
+    document.getElementById('ipad-drawer')?.classList.remove('translate-x-full');
+  },
+
+  closeDrawer() {
+    document.getElementById('ipad-drawer')?.classList.add('translate-x-full');
+    setTimeout(() => {
+      document.getElementById('ipad-drawer-backdrop')?.classList.add('hidden');
+    }, 200);
+    this.selectedTooth = null;
+  }
+};

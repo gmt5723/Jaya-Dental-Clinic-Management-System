@@ -1,0 +1,69 @@
+{
+  "clinic": {
+    "name": "Jaya Dental Clinic",
+    "doctor": "Dr. K. Rama Lakshmi",
+    "qualifications": "BDS, MDS (Prosthodontics & Crown Bridge, Implantology)",
+    "email": "Dentistrama@gmail.com",
+    "phone": "+91 98765 43210",
+    "whatsapp": "+91 98765 43210",
+    "address": "4th Floor, Lakshmi Dental Towers, Main Road, Kakinada, AP - 533001",
+    "workingHours": "Mon - Sat: 9:30 AM - 1:30 PM & 4:30 PM - 8:30 PM | Sun: 10:00 AM - 1:00 PM",
+    "website": "https://jayadentalclinic.com",
+    "registrationNumber": "APDC/DENT/2012/8849"
+  },
+  "providers": {
+    "email": {
+      "providerName": "Clinic SMTP Mail Service",
+      "host": "smtp.gmail.com",
+      "port": 587,
+      "senderEmail": "Dentistrama@gmail.com",
+      "senderName": "Dr. K. Rama Lakshmi — Jaya Dental Clinic",
+      "isConfigured": true,
+      "requiresAuth": true,
+      "mode": "Active Simulation & Ready for Live Production Relay"
+    },
+    "whatsapp": {
+      "providerName": "WhatsApp Business Cloud API",
+      "endpoint": "https://graph.facebook.com/v19.0/messages",
+      "phoneNumberId": "wa_jdc_9876543210",
+      "isConfigured": true,
+      "mode": "Direct Click-to-Chat & Verified Gateway Integration"
+    }
+  },
+  "templates": {
+    "appointment_reminder": {
+      "title": "Appointment Reminder",
+      "category": "Appointment",
+      "text": "Hello [Patient Name], this is a reminder of your upcoming appointment at Jaya Dental Clinic on [Date] at [Time] with [Doctor Name]. We look forward to seeing you."
+    },
+    "followup_reminder": {
+      "title": "Clinical Follow-up Reminder",
+      "category": "Follow-up",
+      "text": "Hello [Patient Name], Jaya Dental Clinic would like to remind you about your scheduled dental follow-up ([Procedure]) on [Date]. Please contact us at +91 98765 43210 if you need to reschedule."
+    },
+    "pending_treatment": {
+      "title": "Pending Treatment Plan Reminder",
+      "category": "Treatment",
+      "text": "Hello [Patient Name], we hope you are doing well. This is a gentle reminder regarding your pending treatment plan ([Plan ID]) at Jaya Dental Clinic. Please contact us if you would like to schedule your visit or review your plan on the portal."
+    },
+    "routine_recall": {
+      "title": "Routine Dental Check-up Recall",
+      "category": "Recall",
+      "text": "Hello [Patient Name], keeping your smile bright! It has been 6 months since your last comprehensive visit. Jaya Dental Clinic invites you for your routine dental examination and cleaning."
+    },
+    "estimate_shared": {
+      "title": "Treatment Estimate Notification",
+      "category": "Estimate",
+      "text": "Dear [Patient Name], Dr. K. Rama Lakshmi has prepared your clinical treatment estimate ([Plan ID]). Please log in to your Jaya Dental Clinic patient portal to review the itemized plan."
+    }
+  },
+  "intervals": [
+    { "key": "next_day", "label": "Next Day (24 Hours)", "days": 1 },
+    { "key": "3_days", "label": "After 3 Days", "days": 3 },
+    { "key": "7_days", "label": "After 7 Days (1 Week)", "days": 7 },
+    { "key": "30_days", "label": "After 30 Days (1 Month)", "days": 30 },
+    { "key": "3_months", "label": "After 3 Months", "days": 90 },
+    { "key": "6_months", "label": "After 6 Months", "days": 180 },
+    { "key": "custom", "label": "Custom Interval", "days": 0 }
+  ]
+}

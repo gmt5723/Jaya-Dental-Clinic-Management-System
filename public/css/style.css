@@ -1,0 +1,107 @@
+/* Jaya Dental Clinic - Design System & Custom Styles
+   Palette: Premium white, ivory (#FAFBF9), mint (#10B981, #E6F7F0), sage green (#2E5A3E, #3E654C), slate (#1F2937, #4B5563)
+   Optimised for iPad touch targets (min 44px) and high-density retina displays
+*/
+
+:root {
+  --primary-sage: #2E5A3E;
+  --primary-sage-light: #417353;
+  --primary-sage-dark: #1E3B29;
+  --mint-accent: #10B981;
+  --mint-light: #E8F5E9;
+  --mint-soft: #D1FAE5;
+  --ivory-bg: #F9FAF8;
+  --ivory-surface: #FFFFFF;
+  --card-border: #E5E7EB;
+  --text-dark: #1F2937;
+  --text-muted: #4B5563;
+}
+
+body {
+  background-color: var(--ivory-bg);
+  color: var(--text-dark);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* iPad Touch Target Rules */
+button, select, input, .touch-target {
+  min-height: 44px;
+  min-width: 44px;
+  touch-action: manipulation;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Odontogram Tooth Card */
+.tooth-card {
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+}
+.tooth-card:active {
+  transform: scale(0.96);
+}
+.tooth-card.selected {
+  outline: 3px solid #10B981;
+  outline-offset: 2px;
+  box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.2);
+}
+
+/* Tooth Condition Badges */
+.cond-badge-HLT { background-color: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+.cond-badge-CAR { background-color: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+.cond-badge-FIL { background-color: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+.cond-badge-RCT { background-color: #F5F3FF; color: #5B21B6; border: 1px solid #DDD6FE; }
+.cond-badge-CRN { background-color: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
+.cond-badge-BRG { background-color: #F0FDFA; color: #115E59; border: 1px solid #99F6E4; }
+.cond-badge-MIS { background-color: #F3F4F6; color: #374151; border: 1px solid #D1D5DB; }
+.cond-badge-EXT { background-color: #FFF7ED; color: #9A3412; border: 1px solid #FED7AA; }
+.cond-badge-IMP { background-color: #ECFEFF; color: #155E75; border: 1px solid #A5F3FC; }
+.cond-badge-FRC { background-color: #FFF1F2; color: #9F1239; border: 1px solid #FECDD3; }
+.cond-badge-OBS { background-color: #F8FAFC; color: #475569; border: 1px solid #E2E8F0; }
+
+/* Interactive Tooth Surface SVG */
+.tooth-surface {
+  transition: fill 0.15s ease;
+  cursor: pointer;
+}
+.tooth-surface:hover {
+  opacity: 0.8;
+}
+.tooth-surface.active {
+  fill: #EF4444 !important;
+}
+
+/* Print Stylesheet for Invoices, Estimates, and Dental Charts */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .no-print, header, nav, #app-navigation, #toast-container, .ipad-drawer {
+    display: none !important;
+  }
+  .printable-document {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 20mm;
+  }
+}

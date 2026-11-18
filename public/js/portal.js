@@ -1,0 +1,1005 @@
+// Jaya Dental Clinic - Module 1: Secure Patient Portal
+const portal = {
+  currentPatient: null, // Scoped session patient
+  dashboardData: null,
+  activeTab: 'overview', // 'overview' | 'appointments' | 'estimates' | 'invoices' | 'reminders' | 'profile'
+
+  init() {
+    this.render();
+  },
+
+  render() {
+    const container = document.getElementById('portal-container');
+    if (!container) return;
+
+    if (!this.currentPatient) {
+      this.renderLoginScreen(container);
+    } else {
+      this.renderDashboard(container);
+    }
+  },
+
+  // Secure Patient Portal Login Screen
+  renderLoginScreen(container) {
+    const testPatients = app.patients || [];
+
+    container.innerHTML = `
+      <div class="max-w-xl mx-auto py-10 px-4 space-y-6">
+        
+        <!-- Portal Card -->
+        <div class="bg-white rounded-3xl p-8 border border-stone-200/90 shadow-xl space-y-6">
+          
+          <div class="text-center space-y-2">
+            <div class="w-16 h-16 rounded-3xl bg-gradient-to-tr from-sage-700 to-mint-500 flex items-center justify-center text-white shadow-lg mx-auto">
+              <i data-lucide="shield-check" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-2xl font-black text-stone-900 tracking-tight">Secure Patient Portal</h2>
+            <p class="text-xs text-stone-500">
+              Access your appointments, formal estimates, payment receipts and care reminders securely.
+            </p>
+          </div>
+
+          <!-- Login Form -->
+          <form onsubmit="portal.handleLogin(event)" class="space-y-4 text-xs">
+            <div>
+              <label class="block font-bold uppercase tracking-wider text-stone-600 mb-1.5">
+                Registered Mobile Number or Email:
+              </label>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
+                <input type="text" id="portal-ident-input" required 
+                       placeholder="+91 98765 21001 or ananya.s@example.com"
+                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-200 focus:ring-2 focus:ring-sage-500 font-medium">
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold uppercase tracking-wider text-stone-600 mb-1.5">
+                Security PIN / Password:
+              </label>
+              <div class="relative">
+                <i data-lucide="key" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
+                <input type="password" id="portal-pin-input" value="123456" required 
+                       placeholder="Enter 6-digit security PIN"
+                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-200 focus:ring-2 focus:ring-sage-500 font-mono">
+              </div>
+              <div class="flex justify-between items-center mt-1 text-[11px] text-stone-400">
+                <span>Default test PIN: <strong>123456</strong></span>
+                <button type="button" onclick="portal.demoOtpSim()" class="text-mint-700 font-bold hover:underline">
+                  Send OTP to Phone
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" 
+                    class="w-full py-3.5 rounded-xl text-sm font-bold bg-sage-700 text-white hover:bg-sage-800 transition-colors shadow-md flex items-center justify-center space-x-2">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+              <span>Secure Patient Login</span>
+            </button>
+          </form>
+
+          <!-- Quick Test Patient Switcher -->
+          <div class="pt-4 border-t border-stone-100 space-y-2">
+            <span class="block text-[11px] font-bold text-stone-400 uppercase tracking-wider text-center">
+              One-Click Patient Switcher:
+            </span>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              ${testPatients.slice(0, 4).map(p => `
+                <button onclick="portal.quickLogin('${p.phone}')" 
+                        class="p-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-left transition-colors">
+                  <div class="font-bold text-stone-800 truncate">${p.name}</div>
+                  <div class="text-[10px] text-stone-500 font-mono">${p.phone}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    `;
+
+    if (window.lucide) lucide.createIcons();
+  },
+
+  async quickLogin(phone) {
+    const input = document.getElementById('portal-ident-input');
+    if (input) input.value = phone;
+    await this.doLogin(phone, '123456');
+  },
+
+  demoOtpSim() {
+    UI.toast('Verification OTP: [782910] sent to your registered mobile number.', 'info');
+  },
+
+  async handleLogin(e) {
+    e.preventDefault();
+    const ident = document.getElementById('portal-ident-input').value;
+    const pin = document.getElementById('portal-pin-input').value;
+    await this.doLogin(ident, pin);
+  },
+
+  async doLogin(identifier, pin) {
+    try {
+      const res = await API.portalLogin(identifier, pin);
+      this.currentPatient = res.patient;
+      UI.toast(`Welcome back, ${res.patient.name}!`, 'success');
+      await this.loadDashboardData();
+      this.render();
+    } catch (err) {
+      UI.toast(err.message || 'Login failed', 'error');
+    }
+  },
+
+  logout() {
+    this.currentPatient = null;
+    this.dashboardData = null;
+    this.render();
+    UI.toast('You have been securely logged out.', 'info');
+  },
+
+  async loadDashboardData() {
+    if (!this.currentPatient) return;
+    try {
+      this.dashboardData = await API.getPortalDashboard(this.currentPatient.id);
+    } catch (err) {
+      console.error('Error loading portal dashboard:', err);
+      UI.toast('Could not fetch patient dashboard', 'error');
+    }
+  },
+
+  // Main Patient Dashboard View
+  renderDashboard(container) {
+    const p = this.currentPatient;
+    const data = this.dashboardData || {
+      upcomingAppointments: [],
+      previousAppointments: [],
+      treatmentPlans: [],
+      invoices: [],
+      payments: [],
+      followUps: []
+    };
+
+    container.innerHTML = `
+      <div class="space-y-6">
+        
+        <!-- Welcome Banner & Quick Contact -->
+        <div class="bg-gradient-to-r from-sage-800 to-sage-700 rounded-3xl p-6 text-white shadow-md flex items-center justify-between flex-wrap gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white uppercase tracking-wider">
+                Patient Portal
+              </span>
+              <span class="text-xs text-white/70 font-mono">${p.id}</span>
+            </div>
+            <h1 class="text-2xl font-black tracking-tight">Welcome, ${p.name}</h1>
+            <p class="text-xs text-white/80">
+              Dr. K. Rama Lakshmi, BDS, MDS • Jaya Dental Clinic, Kakinada • Helpline: +91 98765 43210
+            </p>
+          </div>
+
+          <div class="flex items-center space-x-3">
+            <button onclick="portal.openBookAppointmentModal()" 
+                    class="px-4 py-2.5 rounded-xl text-xs font-bold bg-mint-500 text-white hover:bg-mint-600 transition-colors shadow-sm flex items-center space-x-1.5">
+              <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+              <span>Book Appointment</span>
+            </button>
+            <button onclick="portal.logout()" 
+                    class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center space-x-1">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Portal Subnav Tabs -->
+        <div class="flex items-center space-x-2 overflow-x-auto pb-1 text-xs font-bold">
+          <button onclick="portal.setTab('overview')" 
+                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'overview' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Overview</span>
+          </button>
+          <button onclick="portal.setTab('appointments')" 
+                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'appointments' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+            <i data-lucide="calendar" class="w-4 h-4"></i>
+            <span>Appointments (${data.upcomingAppointments.length})</span>
+          </button>
+          <button onclick="portal.setTab('estimates')" 
+                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'estimates' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+            <i data-lucide="file-check" class="w-4 h-4"></i>
+            <span>Treatment Estimates (${data.treatmentPlans.length})</span>
+          </button>
+          <button onclick="portal.setTab('invoices')" 
+                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'invoices' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+            <i data-lucide="receipt" class="w-4 h-4"></i>
+            <span>Invoices & Receipts</span>
+          </button>
+          <button onclick="portal.setTab('reminders')" 
+                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'reminders' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span>Follow-up Reminders (${data.followUps.length})</span>
+          </button>
+          <button onclick="portal.setTab('profile')" 
+                  class="px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'profile' ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200'}">
+            <i data-lucide="user-cog" class="w-4 h-4"></i>
+            <span>Contact Details</span>
+          </button>
+        </div>
+
+        <!-- Scoped Content -->
+        <div>
+          ${this.renderActiveTabContent(data)}
+        </div>
+
+      </div>
+    `;
+
+    if (window.lucide) lucide.createIcons();
+  },
+
+  renderActiveTabContent(data) {
+    if (this.activeTab === 'overview') {
+      return this.renderOverviewTab(data);
+    }
+    if (this.activeTab === 'appointments') {
+      return this.renderAppointmentsTab(data);
+    }
+    if (this.activeTab === 'estimates') {
+      return this.renderEstimatesTab(data);
+    }
+    if (this.activeTab === 'invoices') {
+      return this.renderInvoicesTab(data);
+    }
+    if (this.activeTab === 'reminders') {
+      return this.renderRemindersTab(data);
+    }
+    if (this.activeTab === 'profile') {
+      return this.renderProfileTab();
+    }
+    return '';
+  },
+
+  // Overview Tab: Quick widgets
+  renderOverviewTab(data) {
+    const nextApt = data.upcomingAppointments[0];
+    const pendingPlan = data.treatmentPlans.find(tp => tp.patientDecision?.status === 'Pending' || tp.status === 'Estimate Shared');
+
+    return `
+      <div class="space-y-6">
+        
+        <!-- Summary Cards Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          
+          <!-- Next Appointment Card -->
+          <div class="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-xs space-y-3">
+            <div class="flex items-center justify-between text-xs font-bold text-stone-400 uppercase tracking-wider">
+              <span>Next Appointment</span>
+              <i data-lucide="calendar" class="w-4 h-4 text-sage-600"></i>
+            </div>
+            ${nextApt ? `
+              <div class="space-y-1">
+                <div class="text-base font-black text-stone-900">${nextApt.date} at ${nextApt.time}</div>
+                <div class="text-xs text-stone-600 font-medium">${nextApt.reason}</div>
+                <div class="text-[11px] text-sage-700 font-semibold">${nextApt.doctor}</div>
+              </div>
+              <button onclick="portal.setTab('appointments')" class="text-xs font-bold text-sage-700 hover:underline pt-2 block">
+                Manage Appointment →
+              </button>
+            ` : `
+              <p class="text-xs text-stone-500 py-2">No upcoming appointment scheduled.</p>
+              <button onclick="portal.openBookAppointmentModal()" class="text-xs font-bold text-mint-700 hover:underline">
+                Request an Appointment →
+              </button>
+            `}
+          </div>
+
+          <!-- Pending Estimate Card -->
+          <div class="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-xs space-y-3">
+            <div class="flex items-center justify-between text-xs font-bold text-stone-400 uppercase tracking-wider">
+              <span>Treatment Estimate</span>
+              <i data-lucide="file-text" class="w-4 h-4 text-amber-500"></i>
+            </div>
+            ${pendingPlan ? `
+              <div class="space-y-1">
+                <div class="text-base font-black text-stone-900">₹${pendingPlan.finalEstimatedAmount.toLocaleString()}</div>
+                <div class="text-xs text-stone-600">${pendingPlan.procedures.length} recommended procedure(s)</div>
+                <div class="text-[11px] text-amber-700 font-bold">● Awaiting your acceptance</div>
+              </div>
+              <button onclick="portal.setTab('estimates')" class="text-xs font-bold text-amber-700 hover:underline pt-2 block">
+                Review & Accept Estimate →
+              </button>
+            ` : `
+              <p class="text-xs text-stone-500 py-2">No pending treatment estimates require action.</p>
+              <button onclick="portal.setTab('estimates')" class="text-xs font-bold text-stone-600 hover:underline">
+                View Past Plans →
+              </button>
+            `}
+          </div>
+
+          <!-- Invoices & Balance Card -->
+          <div class="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-xs space-y-3">
+            <div class="flex items-center justify-between text-xs font-bold text-stone-400 uppercase tracking-wider">
+              <span>Invoices & Billing</span>
+              <i data-lucide="credit-card" class="w-4 h-4 text-blue-600"></i>
+            </div>
+            <div class="space-y-1">
+              <div class="text-base font-black text-stone-900">${data.payments.length} Payments Recorded</div>
+              <div class="text-xs text-stone-600">Official clinic tax receipts ready for download</div>
+              <div class="text-[11px] text-emerald-700 font-bold">● Accounts settled in full</div>
+            </div>
+            <button onclick="portal.setTab('invoices')" class="text-xs font-bold text-blue-700 hover:underline pt-2 block">
+              Download Receipts →
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Follow-up Care Reminder Alert Banner (if any) -->
+        ${data.followUps.length > 0 ? `
+          <div class="bg-mint-50/80 rounded-3xl p-5 border border-mint-200 text-xs space-y-2">
+            <div class="flex items-center justify-between font-bold text-mint-900">
+              <span class="flex items-center space-x-2">
+                <i data-lucide="bell-ring" class="w-4 h-4 text-mint-700"></i>
+                <span>Active Clinical Care & Recall Reminders:</span>
+              </span>
+              <span class="text-mint-700 font-medium">Dr. K. Rama Lakshmi</span>
+            </div>
+            <div class="space-y-1.5 pt-1">
+              ${data.followUps.map(fu => `
+                <div class="p-2.5 bg-white rounded-xl border border-mint-100 flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-stone-800">${fu.category}:</span>
+                    <span class="text-stone-600 ml-1">${fu.treatmentReference}</span>
+                    <div class="text-[10px] text-stone-400">Scheduled for ${fu.scheduledDate}</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-mint-100 text-mint-800">${fu.status}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+      </div>
+    `;
+  },
+
+  // Appointments Tab
+  renderAppointmentsTab(data) {
+    return `
+      <div class="space-y-6">
+        
+        <!-- Header -->
+        <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-stone-900">Your Appointments</h3>
+            <p class="text-xs text-stone-500">View scheduled visits, request new bookings, or request rescheduling.</p>
+          </div>
+          <button onclick="portal.openBookAppointmentModal()" 
+                  class="px-4 py-2 rounded-xl text-xs font-bold bg-sage-700 text-white hover:bg-sage-800 transition-colors shadow-xs">
+            + Request Booking
+          </button>
+        </div>
+
+        <!-- Upcoming Appointments -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">Upcoming Scheduled Visits:</h4>
+          ${data.upcomingAppointments.length === 0 ? `
+            <div class="bg-white rounded-2xl p-6 text-center text-xs text-stone-500 border border-stone-200">
+              No upcoming appointments. Click above to request a visit.
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${data.upcomingAppointments.map(apt => `
+                <div class="bg-white rounded-2xl p-5 border border-stone-200/90 shadow-xs flex items-center justify-between flex-wrap gap-4 text-xs">
+                  <div>
+                    <div class="flex items-center space-x-2">
+                      <span class="text-sm font-bold text-stone-900">${apt.date} at ${apt.time}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-mint-100 text-mint-800">${apt.status}</span>
+                    </div>
+                    <div class="text-stone-600 font-medium mt-0.5">${apt.reason}</div>
+                    <div class="text-[11px] text-stone-400">${apt.doctor} • 30 mins</div>
+                  </div>
+                  <div class="flex items-center space-x-2">
+                    <button onclick="portal.openRescheduleRequestModal('${apt.id}')" 
+                            class="px-3 py-1.5 rounded-lg font-bold bg-stone-100 text-stone-700 hover:bg-stone-200">
+                      Request Reschedule
+                    </button>
+                    <button onclick="portal.openCancelRequestModal('${apt.id}')" 
+                            class="px-3 py-1.5 rounded-lg font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">
+                      Cancel Visit
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+        <!-- Previous Appointments -->
+        <div class="space-y-3 pt-4">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">Past Visit History:</h4>
+          ${data.previousAppointments.length === 0 ? `
+            <p class="text-xs text-stone-400 italic">No previous visit records.</p>
+          ` : `
+            <div class="space-y-2">
+              ${data.previousAppointments.map(apt => `
+                <div class="bg-stone-50 rounded-2xl p-4 border border-stone-200 text-xs flex items-center justify-between">
+                  <div>
+                    <div class="font-bold text-stone-800">${apt.date} — ${apt.reason}</div>
+                    <div class="text-[11px] text-stone-500">${apt.clinicalNotes || 'Consultation completed'}</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-stone-200 text-stone-700">${apt.status}</span>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+      </div>
+    `;
+  },
+
+  // Treatment Estimates Tab (Accept / Decline proposed plans)
+  renderEstimatesTab(data) {
+    return `
+      <div class="space-y-6">
+        
+        <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs">
+          <h3 class="text-base font-bold text-stone-900">Clinical Treatment Estimates</h3>
+          <p class="text-xs text-stone-500">
+            Review proposed treatment plans shared by Dr. K. Rama Lakshmi, accept or decline estimates, and download official PDF copies.
+          </p>
+        </div>
+
+        ${data.treatmentPlans.length === 0 ? `
+          <div class="bg-white rounded-3xl p-12 text-center border border-dashed border-stone-300">
+            <p class="text-xs text-stone-500">No treatment estimates shared by the clinic at this time.</p>
+          </div>
+        ` : `
+          <div class="space-y-6">
+            ${data.treatmentPlans.map(plan => `
+              <div class="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-sm space-y-4">
+                
+                <div class="flex items-start justify-between flex-wrap gap-4 border-b border-stone-100 pb-3">
+                  <div>
+                    <div class="flex items-center space-x-2">
+                      <span class="text-base font-black text-sage-900">${plan.id}</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                        plan.status === 'Accepted' ? 'bg-emerald-100 text-emerald-800' :
+                        plan.status === 'Declined' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                      }">
+                        ${plan.status}
+                      </span>
+                    </div>
+                    <div class="text-xs text-stone-500 mt-0.5">
+                      Issued: ${plan.creationDate} • Valid Until: ${plan.validUntil}
+                    </div>
+                  </div>
+
+                  <button onclick="treatment.downloadPdf('${plan.id}')" 
+                          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sage-50 text-sage-800 hover:bg-sage-100 border border-sage-200 flex items-center space-x-1.5">
+                    <i data-lucide="file-down" class="w-4 h-4"></i>
+                    <span>Download Estimate PDF</span>
+                  </button>
+                </div>
+
+                <!-- Procedures Breakdown -->
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead>
+                      <tr class="border-b border-stone-200 text-stone-400 font-bold uppercase text-[10px]">
+                        <th class="py-2">Tooth #</th>
+                        <th class="py-2">Procedure</th>
+                        <th class="py-2 text-right">Unit Price</th>
+                        <th class="py-2 text-center">Qty</th>
+                        <th class="py-2 text-right">Estimated Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-100">
+                      ${plan.procedures.map(p => `
+                        <tr>
+                          <td class="py-2 font-bold text-sage-900">${p.toothNumber}</td>
+                          <td class="py-2">
+                            <div class="font-bold text-stone-800">${p.recommendedProcedure}</div>
+                            <div class="text-[10px] text-stone-500">${p.diagnosis}</div>
+                          </td>
+                          <td class="py-2 text-right font-mono">₹${p.unitCost.toLocaleString()}</td>
+                          <td class="py-2 text-center">${p.quantity}</td>
+                          <td class="py-2 text-right font-mono font-bold">₹${p.estimatedTotal.toLocaleString()}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Financial Calculation Summary -->
+                <div class="p-3 bg-stone-50 rounded-2xl flex items-center justify-between text-xs font-bold">
+                  <div>
+                    <span class="text-stone-500">Estimated Total:</span>
+                    <span class="text-base text-stone-900 ml-1">₹${plan.finalEstimatedAmount.toLocaleString()}</span>
+                  </div>
+
+                  <!-- Patient Decision Actions -->
+                  ${plan.status !== 'Accepted' && plan.status !== 'Declined' ? `
+                    <div class="flex items-center space-x-2">
+                      <button onclick="portal.openAcceptModal('${plan.id}')" 
+                              class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm">
+                        Accept Estimate
+                      </button>
+                      <button onclick="portal.openDeclineModal('${plan.id}')" 
+                              class="px-3.5 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200">
+                        Decline
+                      </button>
+                    </div>
+                  ` : `
+                    <div class="text-xs font-semibold ${plan.status === 'Accepted' ? 'text-emerald-700' : 'text-rose-700'}">
+                      Decision recorded: <strong>${plan.status}</strong> on ${new Date(plan.patientDecision?.decisionDate || Date.now()).toLocaleDateString()}
+                    </div>
+                  `}
+                </div>
+
+              </div>
+            `).join('')}
+          </div>
+        `}
+
+      </div>
+    `;
+  },
+
+  // Invoices & Receipts Tab
+  renderInvoicesTab(data) {
+    return `
+      <div class="space-y-6">
+        
+        <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs">
+          <h3 class="text-base font-bold text-stone-900">Invoices & Payment Receipts</h3>
+          <p class="text-xs text-stone-500">
+            View actual billed clinical charges, verified payments, and download formal receipts.
+          </p>
+        </div>
+
+        <!-- Invoices List -->
+        <div class="space-y-4">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">Clinic Invoices:</h4>
+          ${data.invoices.length === 0 ? `
+            <div class="bg-white rounded-2xl p-6 text-center text-xs text-stone-500 border border-stone-200">
+              No outstanding invoices on file.
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${data.invoices.map(inv => `
+                <div class="bg-white rounded-2xl p-5 border border-stone-200/90 shadow-xs space-y-3 text-xs">
+                  <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+                    <div>
+                      <span class="font-bold text-stone-900">${inv.invoiceNumber}</span>
+                      <span class="text-[11px] text-stone-500 ml-2">Issued: ${inv.issueDate}</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded font-bold text-[10px] ${inv.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                      ${inv.status}
+                    </span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <div>
+                      <div class="font-medium text-stone-700">${inv.items.map(i => i.description).join(', ')}</div>
+                      <div class="text-[11px] text-stone-400 font-mono">Total Billed: ₹${inv.totalAmount.toLocaleString()}</div>
+                    </div>
+                    <span class="text-sm font-black font-mono text-stone-900">₹${inv.totalAmount.toLocaleString()}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+        <!-- Payments & Receipts List -->
+        <div class="space-y-4 pt-4">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">Verified Payment Receipts:</h4>
+          ${data.payments.length === 0 ? `
+            <p class="text-xs text-stone-400 italic">No payment receipts available.</p>
+          ` : `
+            <div class="space-y-3">
+              ${data.payments.map(pay => `
+                <div class="bg-white rounded-2xl p-4 border border-stone-200/90 shadow-xs flex items-center justify-between flex-wrap gap-3 text-xs">
+                  <div>
+                    <div class="flex items-center space-x-2">
+                      <span class="font-bold text-stone-900">${pay.receiptNumber}</span>
+                      <span class="px-2 py-0.5 rounded text-[10px] bg-stone-100 text-stone-600 font-bold">${pay.paymentMethod}</span>
+                    </div>
+                    <div class="text-[11px] text-stone-500 mt-0.5">Paid on ${new Date(pay.paymentDate).toLocaleDateString()} • Ref: ${pay.referenceNumber}</div>
+                  </div>
+                  <div class="flex items-center space-x-3">
+                    <span class="text-sm font-black font-mono text-emerald-700">₹${pay.amount.toLocaleString()}</span>
+                    <button onclick="portal.downloadReceipt('${pay.id}')" 
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sage-50 text-sage-800 hover:bg-sage-100 border border-sage-200 flex items-center space-x-1">
+                      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                      <span>Receipt</span>
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+      </div>
+    `;
+  },
+
+  // Reminders Tab
+  renderRemindersTab(data) {
+    return `
+      <div class="space-y-6">
+        <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs">
+          <h3 class="text-base font-bold text-stone-900">Follow-up Reminders & Recalls</h3>
+          <p class="text-xs text-stone-500">Doctor-approved clinical follow-up dates to ensure optimal post-operative recovery.</p>
+        </div>
+
+        ${data.followUps.length === 0 ? `
+          <div class="bg-white rounded-3xl p-12 text-center border border-dashed border-stone-300">
+            <p class="text-xs text-stone-500">No active clinical follow-ups currently pending.</p>
+          </div>
+        ` : `
+          <div class="space-y-3">
+            ${data.followUps.map(fu => `
+              <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-stone-900">${fu.category}</span>
+                  <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-amber-100 text-amber-800">${fu.status}</span>
+                </div>
+                <div class="text-stone-600 font-medium">Procedure: ${fu.treatmentReference}</div>
+                <div class="text-[11px] text-stone-400">Scheduled Date: <strong>${fu.scheduledDate}</strong></div>
+                ${fu.notes ? `<p class="p-2 bg-stone-50 rounded-xl text-stone-600 italic text-[11px]">Doctor Note: "${fu.notes}"</p>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    `;
+  },
+
+  // Profile / Contact Details Update Tab
+  // "Patients must never be able to edit clinical notes, dental charts, treatment records or payment entries."
+  // "Update permitted contact details."
+  renderProfileTab() {
+    const p = this.currentPatient;
+
+    return `
+      <div class="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs space-y-6 max-w-2xl">
+        <div>
+          <h3 class="text-base font-bold text-stone-900">Update Contact Information</h3>
+          <p class="text-xs text-stone-500">
+            Keep your phone number, email address, emergency contacts and communication preferences up to date.
+          </p>
+        </div>
+
+        <form onsubmit="portal.saveContactDetails(event)" class="space-y-4 text-xs">
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-stone-600 mb-1">Mobile Phone:</label>
+              <input type="text" id="prof-phone" value="${p.phone}" required class="w-full p-2.5 rounded-xl border border-stone-200 font-semibold">
+            </div>
+            <div>
+              <label class="block font-bold text-stone-600 mb-1">Email Address:</label>
+              <input type="email" id="prof-email" value="${p.email || ''}" class="w-full p-2.5 rounded-xl border border-stone-200 font-semibold">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-stone-600 mb-1">Home Address:</label>
+            <textarea id="prof-address" rows="2" class="w-full p-2.5 rounded-xl border border-stone-200">${p.address || ''}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-stone-600 mb-1">Emergency Contact Name:</label>
+              <input type="text" id="prof-emg-name" value="${p.emergencyContactName || ''}" class="w-full p-2.5 rounded-xl border border-stone-200">
+            </div>
+            <div>
+              <label class="block font-bold text-stone-600 mb-1">Emergency Contact Phone:</label>
+              <input type="text" id="prof-emg-phone" value="${p.emergencyContactPhone || ''}" class="w-full p-2.5 rounded-xl border border-stone-200">
+            </div>
+          </div>
+
+          <!-- Non-Essential Communications Opt-Out Toggle -->
+          <div class="p-3 bg-stone-50 rounded-2xl border border-stone-200 space-y-2">
+            <label class="flex items-center space-x-2 font-semibold text-stone-700 cursor-pointer">
+              <input type="checkbox" id="prof-optout" ${p.portalOptOut ? 'checked' : ''} class="rounded text-sage-700">
+              <span>Opt out of non-essential recall and marketing messages</span>
+            </label>
+            <p class="text-[11px] text-stone-400">
+              Critical post-operative surgical alerts and immediate appointment notifications will still be delivered.
+            </p>
+          </div>
+
+          <!-- Read-Only Clinical Safety Notice -->
+          <div class="p-3 bg-amber-50 rounded-2xl border border-amber-200/80 text-[11px] text-amber-900 space-y-1">
+            <span class="font-bold flex items-center space-x-1">
+              <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+              <span>Medical History & Clinical Records:</span>
+            </span>
+            <p>
+              Your medical history (${p.medicalAlerts || 'None recorded'}) and digital dental charts are protected clinical records editable only by Dr. K. Rama Lakshmi during clinic visits.
+            </p>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" 
+                    class="px-5 py-2.5 rounded-xl text-xs font-bold bg-sage-700 text-white hover:bg-sage-800 transition-colors shadow-xs">
+              Save Contact Details
+            </button>
+          </div>
+
+        </form>
+      </div>
+    `;
+  },
+
+  async saveContactDetails(e) {
+    e.preventDefault();
+    if (!this.currentPatient) return;
+
+    const phone = document.getElementById('prof-phone').value;
+    const email = document.getElementById('prof-email').value;
+    const address = document.getElementById('prof-address').value;
+    const emergencyContactName = document.getElementById('prof-emg-name').value;
+    const emergencyContactPhone = document.getElementById('prof-emg-phone').value;
+    const portalOptOut = document.getElementById('prof-optout').checked;
+
+    try {
+      const res = await API.portalUpdateContact(this.currentPatient.id, {
+        phone,
+        email,
+        address,
+        emergencyContactName,
+        emergencyContactPhone,
+        portalOptOut
+      });
+
+      this.currentPatient = res.patient;
+      UI.toast('Contact details updated successfully', 'success');
+      this.render();
+    } catch (err) {
+      UI.toast('Failed to update contact details', 'error');
+    }
+  },
+
+  // Modal: Book Appointment Request
+  openBookAppointmentModal() {
+    if (!this.currentPatient) return;
+
+    const modalHtml = `
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="block font-bold text-stone-600 mb-1">Preferred Date:</label>
+          <input type="date" id="book-date" 
+                 value="${new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}" 
+                 class="w-full p-2.5 rounded-xl border border-stone-200 font-semibold">
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-600 mb-1">Preferred Time Slot:</label>
+          <select id="book-time" class="w-full p-2.5 rounded-xl border border-stone-200 bg-stone-50 font-semibold">
+            <option value="10:00 AM">10:00 AM (Morning)</option>
+            <option value="11:30 AM">11:30 AM (Morning)</option>
+            <option value="05:00 PM">05:00 PM (Evening)</option>
+            <option value="06:30 PM">06:30 PM (Evening)</option>
+            <option value="07:30 PM">07:30 PM (Evening)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-600 mb-1">Reason for Visit / Symptoms:</label>
+          <input type="text" id="book-reason" placeholder="e.g. Tooth sensitivity, crown seating, routine cleaning..."
+                 class="w-full p-2.5 rounded-xl border border-stone-200">
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-600 mb-1">Additional Notes for Doctor:</label>
+          <textarea id="book-notes" rows="2" placeholder="Any symptoms or convenient details..."
+                    class="w-full p-2.5 rounded-xl border border-stone-200"></textarea>
+        </div>
+      </div>
+    `;
+
+    UI.modal({
+      title: 'Request Appointment Booking',
+      bodyHtml: modalHtml,
+      confirmText: 'Submit Booking Request',
+      onConfirm: async () => {
+        const preferredDate = document.getElementById('book-date').value;
+        const preferredTime = document.getElementById('book-time').value;
+        const reason = document.getElementById('book-reason').value;
+        const notes = document.getElementById('book-notes').value;
+
+        try {
+          await API.portalBookAppointment({
+            patientId: portal.currentPatient.id,
+            preferredDate,
+            preferredTime,
+            reason,
+            notes
+          });
+
+          UI.toast('Appointment request submitted! Clinic staff will confirm shortly.', 'success');
+          await portal.loadDashboardData();
+          portal.render();
+        } catch (e) {
+          UI.toast('Failed to submit appointment request', 'error');
+        }
+      }
+    });
+  },
+
+  // Modal: Accept Estimate (Workflow C)
+  openAcceptModal(planId) {
+    const modalHtml = `
+      <div class="space-y-4 text-xs">
+        <p class="text-stone-700">
+          You are confirming your acceptance of Treatment Estimate <strong>${planId}</strong> proposed by Dr. K. Rama Lakshmi.
+        </p>
+
+        <div>
+          <label class="block font-bold text-stone-600 mb-1">Optional Notes / Preferred Schedule:</label>
+          <textarea id="accept-notes" rows="2" placeholder="e.g. Ready to schedule on weekday evenings..."
+                    class="w-full p-2.5 rounded-xl border border-stone-200"></textarea>
+        </div>
+
+        <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-2 text-[11px] text-emerald-900">
+          <label class="flex items-start space-x-2 cursor-pointer">
+            <input type="checkbox" id="accept-terms" required class="mt-0.5 rounded text-emerald-700">
+            <span>I acknowledge and accept the proposed treatment plan and estimated costs. I understand this estimate validity is 30 days and actual clinical consent will be verified prior to the procedure.</span>
+          </label>
+        </div>
+      </div>
+    `;
+
+    UI.modal({
+      title: 'Accept Proposed Treatment Estimate',
+      bodyHtml: modalHtml,
+      confirmText: 'Confirm & Accept Estimate',
+      onConfirm: async () => {
+        const terms = document.getElementById('accept-terms').checked;
+        if (!terms) {
+          UI.toast('Please check the acknowledgment box', 'warning');
+          return true; // keep modal open
+        }
+        const notes = document.getElementById('accept-notes').value;
+
+        try {
+          await API.portalDecision(planId, {
+            patientId: portal.currentPatient.id,
+            decision: 'Accepted',
+            decisionNotes: notes,
+            termsAccepted: true
+          });
+
+          UI.toast('Treatment Estimate accepted! Doctor notified to schedule visit.', 'success');
+          await portal.loadDashboardData();
+          portal.render();
+        } catch (e) {
+          UI.toast('Failed to record acceptance', 'error');
+        }
+      }
+    });
+  },
+
+  // Modal: Decline Estimate
+  openDeclineModal(planId) {
+    const modalHtml = `
+      <div class="space-y-3 text-xs">
+        <p class="text-stone-700">Please provide a brief reason for declining this estimate (e.g. seeking alternate option, timing):</p>
+        <textarea id="decline-notes" rows="3" placeholder="Reason for declining..." class="w-full p-2.5 rounded-xl border border-stone-200"></textarea>
+      </div>
+    `;
+
+    UI.modal({
+      title: 'Decline Proposed Treatment Estimate',
+      bodyHtml: modalHtml,
+      confirmText: 'Decline Estimate',
+      isDanger: true,
+      onConfirm: async () => {
+        const notes = document.getElementById('decline-notes').value;
+        try {
+          await API.portalDecision(planId, {
+            patientId: portal.currentPatient.id,
+            decision: 'Declined',
+            decisionNotes: notes
+          });
+
+          UI.toast('Estimate status updated to Declined', 'info');
+          await portal.loadDashboardData();
+          portal.render();
+        } catch (e) {
+          UI.toast('Error declining estimate', 'error');
+        }
+      }
+    });
+  },
+
+  openRescheduleRequestModal(aptId) {
+    const modalHtml = `
+      <div class="space-y-3 text-xs">
+        <label class="block font-bold text-stone-600">Preferred New Date & Time:</label>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="date" id="resched-req-date" class="p-2 rounded-xl border border-stone-200 font-semibold">
+          <input type="time" id="resched-req-time" value="11:00" class="p-2 rounded-xl border border-stone-200 font-semibold">
+        </div>
+        <label class="block font-bold text-stone-600 mt-2">Reason for Reschedule:</label>
+        <textarea id="resched-req-reason" rows="2" placeholder="e.g. Work conflict..." class="w-full p-2 rounded-xl border border-stone-200"></textarea>
+      </div>
+    `;
+
+    UI.modal({
+      title: 'Request Appointment Reschedule',
+      bodyHtml: modalHtml,
+      confirmText: 'Submit Request',
+      onConfirm: async () => {
+        const reqDate = document.getElementById('resched-req-date').value;
+        const reqTime = document.getElementById('resched-req-time').value;
+        const reason = document.getElementById('resched-req-reason').value;
+
+        try {
+          await API.portalModifyAppointment({
+            appointmentId: aptId,
+            patientId: portal.currentPatient.id,
+            action: 'reschedule',
+            reason,
+            requestedDate: reqDate,
+            requestedTime: reqTime
+          });
+          UI.toast('Reschedule request submitted to clinic staff', 'success');
+          await portal.loadDashboardData();
+          portal.render();
+        } catch (e) {
+          UI.toast('Error submitting request', 'error');
+        }
+      }
+    });
+  },
+
+  openCancelRequestModal(aptId) {
+    const modalHtml = `
+      <div class="space-y-3 text-xs">
+        <p class="text-stone-700">Are you sure you wish to cancel this appointment?</p>
+        <textarea id="cancel-req-reason" rows="2" placeholder="Cancellation reason..." class="w-full p-2 rounded-xl border border-stone-200"></textarea>
+      </div>
+    `;
+
+    UI.modal({
+      title: 'Request Appointment Cancellation',
+      bodyHtml: modalHtml,
+      confirmText: 'Confirm Cancellation',
+      isDanger: true,
+      onConfirm: async () => {
+        const reason = document.getElementById('cancel-req-reason').value;
+        try {
+          await API.portalModifyAppointment({
+            appointmentId: aptId,
+            patientId: portal.currentPatient.id,
+            action: 'cancel',
+            reason
+          });
+          UI.toast('Appointment cancelled', 'info');
+          await portal.loadDashboardData();
+          portal.render();
+        } catch (e) {
+          UI.toast('Error cancelling visit', 'error');
+        }
+      }
+    });
+  },
+
+  downloadReceipt(paymentId) {
+    const pay = (this.dashboardData?.payments || []).find(p => p.id === paymentId);
+    if (pay) {
+      pdfGen.generatePaymentReceipt(this.currentPatient, pay);
+    }
+  },
+
+  setTab(tab) {
+    this.activeTab = tab;
+    this.render();
+  }
+};

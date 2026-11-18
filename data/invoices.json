@@ -1,0 +1,131 @@
+[
+  {
+    "id": "INV-2026-001",
+    "invoiceNumber": "JDC-INV-2026-089",
+    "patientId": "JDC-PAT-1001",
+    "patientName": "Ananya Sharma",
+    "treatmentPlanId": "TP-2026-001",
+    "issueDate": "2026-11-05",
+    "dueDate": "2026-11-19",
+    "status": "Paid",
+    "sharedWithPatient": true,
+    "items": [
+      {
+        "description": "Root Canal Treatment - Molar (Tooth 16)",
+        "toothNumber": "16",
+        "quantity": 1,
+        "unitPrice": 6500,
+        "amount": 6500
+      },
+      {
+        "description": "Digital Diagnostic Radiographs (3 RVG exposures)",
+        "toothNumber": "16",
+        "quantity": 3,
+        "unitPrice": 300,
+        "amount": 900
+      },
+      {
+        "description": "Core Buildup & Fiber Post Placement",
+        "toothNumber": "16",
+        "quantity": 1,
+        "unitPrice": 2500,
+        "amount": 2500
+      }
+    ],
+    "subtotal": 9900,
+    "discount": 400,
+    "tax": 0,
+    "totalAmount": 9500,
+    "amountPaid": 9500,
+    "balance": 0,
+    "notes": "Payment received in full. Definitive crown estimate shared under separate treatment plan TP-2026-001."
+  },
+  {
+    "id": "INV-2026-002",
+    "invoiceNumber": "JDC-INV-2026-090",
+    "patientId": "JDC-PAT-1002",
+    "patientName": "Rajesh Verma",
+    "treatmentPlanId": "TP-2026-002",
+    "issueDate": "2026-09-05",
+    "dueDate": "2026-09-05",
+    "status": "Paid",
+    "sharedWithPatient": true,
+    "items": [
+      {
+        "description": "Surgical Placement of Osstem Dental Implant Fixture",
+        "toothNumber": "46",
+        "quantity": 1,
+        "unitPrice": 20000,
+        "amount": 20000
+      }
+    ],
+    "subtotal": 20000,
+    "discount": 0,
+    "tax": 0,
+    "totalAmount": 20000,
+    "amountPaid": 20000,
+    "balance": 0,
+    "notes": "Implant surgery phase payment. Remaining prosthetic phase to be billed upon crown seating."
+  },
+  {
+    "id": "INV-2026-003",
+    "invoiceNumber": "JDC-INV-2026-091",
+    "patientId": "JDC-PAT-1003",
+    "patientName": "Priya Rao",
+    "treatmentPlanId": "TP-2026-003",
+    "issueDate": "2026-10-15",
+    "dueDate": "2026-10-15",
+    "status": "Paid",
+    "sharedWithPatient": true,
+    "items": [
+      {
+        "description": "Composite Aesthetic Restoration (Tooth 24)",
+        "toothNumber": "24",
+        "quantity": 1,
+        "unitPrice": 2500,
+        "amount": 2500
+      },
+      {
+        "description": "Ultrasonic Scaling & Tooth Stain Polishing",
+        "toothNumber": "Full Mouth",
+        "quantity": 1,
+        "unitPrice": 2000,
+        "amount": 2000
+      }
+    ],
+    "subtotal": 4500,
+    "discount": 0,
+    "tax": 0,
+    "totalAmount": 4500,
+    "amountPaid": 4500,
+    "balance": 0,
+    "notes": "Fully settled on treatment day via UPI."
+  },
+  {
+    "id": "INV-191514-982",
+    "invoiceNumber": "JDC-INV-1514",
+    "patientId": "JDC-PAT-1003",
+    "patientName": "Priya Rao",
+    "treatmentPlanId": null,
+    "issueDate": "2026-11-18",
+    "dueDate": "2026-12-02",
+    "status": "Paid",
+    "sharedWithPatient": true,
+    "items": [
+      {
+        "description": "Scaling & Polishing",
+        "toothNumber": "General",
+        "quantity": 1,
+        "unitPrice": 2000,
+        "amount": 2000
+      }
+    ],
+    "subtotal": 2000,
+    "discount": 0,
+    "tax": 0,
+    "totalAmount": 2000,
+    "amountPaid": 2000,
+    "balance": 0,
+    "notes": ""
+  }
+]

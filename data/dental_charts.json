@@ -1,0 +1,243 @@
+[
+  {
+    "id": "CHART-1001-V1",
+    "patientId": "JDC-PAT-1001",
+    "version": 1,
+    "recordDate": "2026-09-10T11:00:00Z",
+    "dentitionType": "Permanent",
+    "doctor": "Dr. K. Rama Lakshmi",
+    "doctorNotes": "Baseline oral examination. Deep occlusal caries detected on tooth 16 with irreversible pulpitis. Moderate supragingival calculus on lower anteriors.",
+    "teeth": {
+      "16": {
+        "toothNumber": "16",
+        "fdiName": "Upper Right First Molar",
+        "condition": "Caries",
+        "conditionCode": "CAR",
+        "status": "Existing",
+        "surfaces": {
+          "mesial": false,
+          "distal": false,
+          "occlusal": true,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "Deep occlusal caries penetrating dentin, symptomatic irreversible pulpitis",
+        "recommendedTreatment": "Root Canal Treatment + Post-Endo Monolithic Zirconia Crown",
+        "lastUpdated": "2026-09-10T11:00:00Z"
+      },
+      "24": {
+        "toothNumber": "24",
+        "fdiName": "Upper Left First Premolar",
+        "condition": "Existing Filling",
+        "conditionCode": "FIL",
+        "status": "Completed",
+        "surfaces": {
+          "mesial": false,
+          "distal": true,
+          "occlusal": true,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "Old composite restoration, margins intact and satisfactory",
+        "recommendedTreatment": "Routine observation",
+        "lastUpdated": "2026-09-10T11:00:00Z"
+      },
+      "36": {
+        "toothNumber": "36",
+        "fdiName": "Lower Left First Molar",
+        "condition": "Healthy",
+        "conditionCode": "HLT",
+        "status": "Existing",
+        "surfaces": {
+          "mesial": false,
+          "distal": false,
+          "occlusal": false,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "Intact enamel, no caries",
+        "recommendedTreatment": "None",
+        "lastUpdated": "2026-09-10T11:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "CHART-1001-V2",
+    "patientId": "JDC-PAT-1001",
+    "version": 2,
+    "recordDate": "2026-11-05T12:00:00Z",
+    "dentitionType": "Permanent",
+    "doctor": "Dr. K. Rama Lakshmi",
+    "doctorNotes": "Follow-up chart post-RCT obturation. Tooth 16 is now Root Canal Treated (Completed). Ready for Crown preparation and placement.",
+    "teeth": {
+      "16": {
+        "toothNumber": "16",
+        "fdiName": "Upper Right First Molar",
+        "condition": "Root Canal Treated",
+        "conditionCode": "RCT",
+        "status": "Completed",
+        "surfaces": {
+          "mesial": false,
+          "distal": false,
+          "occlusal": true,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "RCT completed and obturated. Asymptomatic. Prepared for crown.",
+        "recommendedTreatment": "Monolithic Zirconia Crown",
+        "lastUpdated": "2026-11-05T12:00:00Z"
+      },
+      "24": {
+        "toothNumber": "24",
+        "fdiName": "Upper Left First Premolar",
+        "condition": "Existing Filling",
+        "conditionCode": "FIL",
+        "status": "Completed",
+        "surfaces": {
+          "mesial": false,
+          "distal": true,
+          "occlusal": true,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "Intact composite filling",
+        "recommendedTreatment": "None",
+        "lastUpdated": "2026-11-05T12:00:00Z"
+      },
+      "36": {
+        "toothNumber": "36",
+        "fdiName": "Lower Left First Molar",
+        "condition": "Healthy",
+        "conditionCode": "HLT",
+        "status": "Existing",
+        "surfaces": {
+          "mesial": false,
+          "distal": false,
+          "occlusal": false,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "Healthy sound tooth",
+        "recommendedTreatment": "None",
+        "lastUpdated": "2026-11-05T12:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "CHART-1002-V1",
+    "patientId": "JDC-PAT-1002",
+    "version": 1,
+    "recordDate": "2026-09-05T10:00:00Z",
+    "dentitionType": "Permanent",
+    "doctor": "Dr. K. Rama Lakshmi",
+    "doctorNotes": "Edentulous space at 46 missing tooth for 2 years. Implant fixture Osstem 4.5x10mm planned and placed.",
+    "teeth": {
+      "45": {
+        "toothNumber": "45",
+        "fdiName": "Lower Right Second Premolar",
+        "condition": "Healthy",
+        "conditionCode": "HLT",
+        "status": "Existing",
+        "surfaces": {
+          "mesial": false,
+          "distal": false,
+          "occlusal": false,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "Intact",
+        "recommendedTreatment": "None",
+        "lastUpdated": "2026-09-05T10:00:00Z"
+      },
+      "46": {
+        "toothNumber": "46",
+        "fdiName": "Lower Right First Molar",
+        "condition": "Implant",
+        "conditionCode": "IMP",
+        "status": "Planned",
+        "surfaces": {
+          "mesial": false,
+          "distal": false,
+          "occlusal": true,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "Missing tooth 46; Osseointegrated endosseous implant fixture placed",
+        "recommendedTreatment": "Implant abutment and screw-retained ceramic crown",
+        "lastUpdated": "2026-09-05T10:00:00Z"
+      },
+      "47": {
+        "toothNumber": "47",
+        "fdiName": "Lower Right Second Molar",
+        "condition": "Crown",
+        "conditionCode": "CRN",
+        "status": "Completed",
+        "surfaces": {
+          "mesial": false,
+          "distal": false,
+          "occlusal": true,
+          "buccal": true,
+          "lingual": true
+        },
+        "diagnosisNotes": "PFM crown seated in 2024, stable",
+        "recommendedTreatment": "None",
+        "lastUpdated": "2026-09-05T10:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "CHART-1004-V1",
+    "patientId": "JDC-PAT-1004",
+    "version": 1,
+    "recordDate": "2026-10-20T16:30:00Z",
+    "dentitionType": "Primary",
+    "doctor": "Dr. K. Rama Lakshmi",
+    "doctorNotes": "Pediatric dental chart. Primary second molar 74 has localized pit caries.",
+    "teeth": {
+      "74": {
+        "toothNumber": "74",
+        "fdiName": "Primary Lower Left First Molar",
+        "condition": "Caries",
+        "conditionCode": "CAR",
+        "status": "Existing",
+        "surfaces": {
+          "mesial": false,
+          "distal": false,
+          "occlusal": true,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "Class I pit caries without pulpal involvement",
+        "recommendedTreatment": "Bioactive GIC pediatric restoration & topical fluoride varnish",
+        "lastUpdated": "2026-10-20T16:30:00Z"
+      }
+    }
+  },
+  {
+    "id": "CHART-1003-V1",
+    "patientId": "JDC-PAT-1003",
+    "version": 1,
+    "recordDate": "2026-11-18T04:29:51.492Z",
+    "dentitionType": "Permanent",
+    "doctor": "Dr. K. Rama Lakshmi",
+    "doctorNotes": "Test diagnostic chart evaluation by Dr. K. Rama Lakshmi.",
+    "teeth": {
+      "24": {
+        "toothNumber": "24",
+        "fdiName": "Upper Left First Premolar",
+        "condition": "Existing Filling",
+        "conditionCode": "FIL",
+        "status": "Completed",
+        "surfaces": {
+          "mesial": false,
+          "distal": true,
+          "occlusal": true,
+          "buccal": false,
+          "lingual": false
+        },
+        "diagnosisNotes": "Composite restoration intact",
+        "recommendedTreatment": "Routine observation"
+      }
+    }
+  }
+]

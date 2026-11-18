@@ -1,0 +1,14 @@
+{
+  "name": "jaya-dental-clinic",
+  "version": "1.0.0",
+  "description": "Jaya Dental Clinic Management System & Secure Patient Portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/clinic.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}
