@@ -17,7 +17,7 @@ const pdfGen = {
             <p class="text-xs text-stone-500">Tamil Nadu Dental Council Reg. No: 3929</p>
             <p class="text-xs text-stone-600 mt-1">21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu 600033</p>
             <p class="text-xs text-stone-600">Email: <strong>Dentistrama@gmail.com</strong> • Phone / WhatsApp: <strong>9884065060</strong></p>
-            <p class="text-[10px] text-maroon-800 font-semibold mt-0.5">Google Maps: <a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" target="_blank" class="underline text-emerald-800">Get Directions</a> • Equipped with Helios 3D Scanner • SOL Laser • Genoray OPG</p>
+            <p class="text-[10px] text-maroon-800 font-semibold mt-0.5">Google Maps: <a href="https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033" target="_blank" class="underline text-emerald-800">Get Directions</a> • Equipped with Helios 3D Scanner • SOL Laser • Genoray OPG</p>
           </div>
           <div class="text-right">
             <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-900 font-bold text-xs uppercase tracking-wider rounded">
@@ -154,7 +154,7 @@ const pdfGen = {
             <p class="text-xs font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS, MDS</p>
             <p class="text-xs text-stone-500">Email: Dentistrama@gmail.com • Phone: 9884065060</p>
             <p class="text-[10px] text-stone-500">21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu 600033</p>
-            <p class="text-[10px] text-emerald-800 font-medium"><a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" target="_blank" class="underline">Google Maps Directions</a> • Razorpay Verified</p>
+            <p class="text-[10px] text-emerald-800 font-medium"><a href="https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033" target="_blank" class="underline">Google Maps Directions</a> • Razorpay Verified</p>
           </div>
           <div class="text-right">
             <span class="px-3 py-1 bg-emerald-100 text-emerald-900 font-bold text-xs uppercase rounded">

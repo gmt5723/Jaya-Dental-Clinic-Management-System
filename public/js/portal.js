@@ -185,7 +185,7 @@ const portal = {
           </div>
 
           <div class="flex items-center space-x-2 sm:space-x-3">
-            <a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" 
+            <a href="https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033" 
                target="_blank" rel="noopener noreferrer"
                class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white transition-colors shadow-sm flex items-center space-x-1.5 border border-white/20">
               <i data-lucide="navigation" class="w-4 h-4 text-rose-300"></i>
@@ -379,7 +379,7 @@ const portal = {
               <p class="text-[11px] text-stone-500">Helpline: <strong class="text-stone-800">9884065060</strong> • Email: Dentistrama@gmail.com</p>
             </div>
           </div>
-          <a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" 
+          <a href="https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033" 
              target="_blank" rel="noopener noreferrer"
              class="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-maroon-800 hover:bg-maroon-900 text-white text-xs font-bold shadow-md transition-all">
             <i data-lucide="navigation" class="w-4 h-4 text-rose-300"></i>
@@ -453,7 +453,7 @@ const portal = {
                     <div class="text-[11px] text-stone-400">${apt.doctor} • 30 mins</div>
                   </div>
                   <div class="flex items-center space-x-2">
-                    <a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" 
+                    <a href="https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033" 
                        target="_blank" rel="noopener noreferrer"
                        class="px-3 py-1.5 rounded-lg font-bold bg-maroon-50 text-maroon-800 hover:bg-maroon-100 flex items-center space-x-1 border border-maroon-200">
                       <i data-lucide="navigation" class="w-3.5 h-3.5 text-maroon-600"></i>

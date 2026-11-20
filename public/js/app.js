@@ -475,7 +475,7 @@ const app = {
           <p class="text-stone-700 leading-relaxed font-medium">${equip.desc}</p>
           <div class="p-2.5 bg-maroon-50 rounded-xl text-maroon-900 text-[11px] font-semibold border border-maroon-200 flex items-center justify-between flex-wrap gap-2">
             <span>21, Aryagowda Rd, West Mambalam, Chennai 600033 • Helpline: 9884065060</span>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=21,+Aryagowda+Rd,+AGS+Colony,+Ramakrishnapuram,+West+Mambalam,+Chennai,+Tamil+Nadu+600033" target="_blank" class="underline font-bold text-maroon-800">Directions →</a>
+            <a href="https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033" target="_blank" class="underline font-bold text-maroon-800">Directions →</a>
           </div>
         </div>
       `,
