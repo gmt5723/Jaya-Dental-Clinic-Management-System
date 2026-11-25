@@ -180,30 +180,58 @@ app.get('/api/portal/dashboard/:patientId', (req, res) => {
   });
 });
 
-// Patient Request Appointment Booking
+// Patient Request Appointment Booking (Supports direct online self-booking by new or returning patients)
 app.post('/api/portal/appointments/book', (req, res) => {
-  const { patientId, preferredDate, preferredTime, reason, notes } = req.body;
-  if (!patientId || !preferredDate || !preferredTime) {
-    return res.status(400).json({ error: 'Missing required appointment fields.' });
+  let { patientId, name, phone, email, preferredDate, preferredTime, reason, notes } = req.body;
+  if (!preferredDate || !preferredTime) {
+    return res.status(400).json({ error: 'Please choose preferred appointment date and time.' });
   }
 
   const patients = readData('patients.json');
-  const patient = patients.find(p => p.id === patientId);
-  if (!patient) return res.status(404).json({ error: 'Patient not found' });
+  let patient = null;
+
+  if (patientId) {
+    patient = patients.find(p => p.id === patientId);
+    if (!patient) return res.status(404).json({ error: 'Patient record not found.' });
+  } else if (name && phone) {
+    const cleanPhone = phone.replace(/\D/g, '');
+    patient = patients.find(p => p.phone.replace(/\D/g, '').includes(cleanPhone) || cleanPhone.includes(p.phone.replace(/\D/g, '')));
+    if (!patient) {
+      // Auto-register new patient
+      const nextPatNum = patients.length + 1001;
+      patient = {
+        id: `JDC-PAT-${nextPatNum}`,
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email ? email.trim() : '',
+        pin: '123456',
+        communicationConsent: true,
+        portalOptOut: false,
+        createdAt: new Date().toISOString(),
+        medicalAlerts: []
+      };
+      patients.push(patient);
+      writeData('patients.json', patients);
+    }
+  } else {
+    return res.status(400).json({ error: 'Please provide your name and mobile number to book.' });
+  }
 
   const appointments = readData('appointments.json');
   const newAppointment = {
     id: generateId('APT'),
     patientId: patient.id,
     patientName: patient.name,
+    patientPhone: patient.phone,
+    patientEmail: patient.email || '',
     doctor: 'Dr. K. Rama Lakshmi',
     date: preferredDate,
     time: preferredTime,
     durationMinutes: 30,
     type: 'Consultation',
     status: 'Scheduled',
-    reason: reason || 'Patient requested visit via Portal',
-    clinicalNotes: notes ? `Patient Booking Request Notes: ${notes}` : 'Requested online via Patient Portal.',
+    reason: reason || 'Online Appointment Booking via Patient Portal',
+    clinicalNotes: notes ? `Online Booking Notes: ${notes}` : 'Booked online via Patient Portal.',
     sharedWithPatient: true,
     createdAt: new Date().toISOString()
   };
@@ -211,7 +239,7 @@ app.post('/api/portal/appointments/book', (req, res) => {
   appointments.push(newAppointment);
   writeData('appointments.json', appointments);
 
-  res.json({ success: true, appointment: newAppointment });
+  res.json({ success: true, appointment: newAppointment, patient });
 });
 
 // Patient Request Reschedule / Cancel

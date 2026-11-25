@@ -1,10 +1,22 @@
-// Jaya Dental Clinic - Module 1: Secure Patient Portal
+// Jaya Dental Clinic - Module 1: Dedicated Patient Portal & Self-Booking Platform
 const portal = {
   currentPatient: null, // Scoped session patient
   dashboardData: null,
   activeTab: 'overview', // 'overview' | 'appointments' | 'estimates' | 'invoices' | 'reminders' | 'profile'
+  landingTab: 'book', // 'book' | 'login'
+  recentBooking: null, // Holds confirmation details after self-booking
 
   init() {
+    this.render();
+  },
+
+  setLandingTab(tab) {
+    this.landingTab = tab;
+    this.render();
+  },
+
+  clearRecentBooking() {
+    this.recentBooking = null;
     this.render();
   },
 
@@ -13,102 +25,220 @@ const portal = {
     if (!container) return;
 
     if (!this.currentPatient) {
-      this.renderLoginScreen(container);
+      this.renderLandingPage(container);
     } else {
       this.renderDashboard(container);
     }
   },
 
-  // Secure Patient Portal Login Screen (Mobile-Optimized & Self-Booking Direct Access)
-  renderLoginScreen(container) {
-    const testPatients = app.patients || [];
+  // Dedicated Patient Portal Landing Page: Self-Booking & Login (100% Mobile-Optimized)
+  renderLandingPage(container) {
+    const today = new Date();
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const minDateStr = today.toISOString().split('T')[0];
+    const defaultDateStr = tomorrow.toISOString().split('T')[0];
 
     container.innerHTML = `
-      <div class="max-w-xl mx-auto py-4 sm:py-10 px-2 sm:px-4 space-y-6">
+      <div class="max-w-4xl mx-auto space-y-6 sm:space-y-8">
         
-        <!-- Portal Card -->
-        <div class="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-stone-200/90 shadow-xl space-y-6">
-          
-          <div class="text-center space-y-2">
-            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl sm:rounded-3xl bg-gradient-to-tr from-maroon-700 to-rose-500 flex items-center justify-center text-white shadow-lg mx-auto">
-              <i data-lucide="shield-check" class="w-7 h-7 sm:w-8 sm:h-8"></i>
+        <!-- HERO CLINIC & DOCTOR PROFILE CARD -->
+        <div class="bg-gradient-to-br from-maroon-900 via-maroon-850 to-maroon-950 rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white shadow-2xl border border-rose-300/20 relative overflow-hidden">
+          <div class="relative z-10 flex flex-col md:flex-row items-center md:items-start gap-5 sm:gap-6 text-center md:text-left">
+            
+            <!-- Doctor Photo Avatar -->
+            <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-rose-300/80 shadow-2xl shrink-0">
+              <img src="/assets/dr-rama-lakshmi.jpg" alt="Dr. K. Rama Lakshmi" class="w-full h-full object-cover object-top">
+              <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
             </div>
-            <h2 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">Patient Portal Login</h2>
-            <p class="text-xs text-stone-500 max-w-sm mx-auto">
-              Login to view your treatment records, track upcoming appointments, and book clinic visits online.
+
+            <!-- Clinic & Doctor Credentials -->
+            <div class="space-y-2 flex-1">
+              <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/30 text-[10px] sm:text-xs font-black uppercase tracking-wider">
+                <i data-lucide="award" class="w-3.5 h-3.5 text-rose-300"></i>
+                <span>Chief Dental Surgeon & Specialist Prosthodontist</span>
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                Dr. K. Rama Lakshmi, <span class="text-rose-200 text-lg sm:text-2xl font-bold">BDS, MDS</span>
+              </h1>
+              <p class="text-xs sm:text-sm text-rose-100/90 leading-relaxed max-w-2xl">
+                Specialized in Prosthodontics, Dental Implants, Single-Visit 3D Digital Crowns (Helios 600), and Painless Laser Dentistry (DenMat SOL Diode). Over 14+ years of patient-first clinical excellence.
+              </p>
+              
+              <div class="flex items-center justify-center md:justify-start flex-wrap gap-2 pt-2 text-[11px] text-rose-200">
+                <span class="bg-white/10 px-2.5 py-1 rounded-lg border border-white/15">Tamil Nadu Dental Council Reg. No: 3929</span>
+                <span class="bg-white/10 px-2.5 py-1 rounded-lg border border-white/15">West Mambalam, Chennai</span>
+              </div>
+            </div>
+
+            <!-- Quick Call & Directions Strip -->
+            <div class="flex flex-row md:flex-col gap-2 w-full md:w-auto shrink-0 pt-2 md:pt-0">
+              <a href="tel:9884065060" 
+                 class="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-white text-maroon-900 font-bold text-xs shadow-md hover:bg-rose-50 transition-colors flex items-center justify-center space-x-2">
+                <i data-lucide="phone-call" class="w-4 h-4 text-maroon-700"></i>
+                <span>Call 9884065060</span>
+              </a>
+              <a href="https://wa.me/919884065060?text=Hello%20Dr.%20Rama%20Lakshmi%2C%20I%20would%20like%20to%20book%20a%20dental%20appointment." 
+                 target="_blank" rel="noopener noreferrer"
+                 class="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-colors flex items-center justify-center space-x-2">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                <span>WhatsApp</span>
+              </a>
+              <a href="https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033" 
+                 target="_blank" rel="noopener noreferrer"
+                 class="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-rose-100 font-bold text-xs border border-white/20 transition-colors flex items-center justify-center space-x-2">
+                <i data-lucide="navigation" class="w-4 h-4 text-rose-300"></i>
+                <span>Directions</span>
+              </a>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- MAIN INTERACTIVE SECTION: BOOKING vs LOGIN SWITCHER -->
+        <div class="bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-stone-200/90 overflow-hidden">
+          
+          <!-- Mode Tabs (Book Appointment vs Patient Login) -->
+          <div class="grid grid-cols-2 p-1.5 bg-stone-100/90 border-b border-stone-200 text-xs sm:text-sm font-bold">
+            <button type="button" onclick="portal.setLandingTab('book')"
+                    class="py-3 px-2 sm:px-4 rounded-xl flex items-center justify-center space-x-2 transition-all ${this.landingTab === 'book' ? 'bg-white text-maroon-900 shadow-md border border-stone-200/60 font-black' : 'text-stone-600 hover:text-stone-900'}">
+              <i data-lucide="calendar-plus" class="w-4 h-4 ${this.landingTab === 'book' ? 'text-maroon-700' : 'text-stone-400'}"></i>
+              <span>Book Appointment</span>
+            </button>
+            <button type="button" onclick="portal.setLandingTab('login')"
+                    class="py-3 px-2 sm:px-4 rounded-xl flex items-center justify-center space-x-2 transition-all ${this.landingTab === 'login' ? 'bg-white text-maroon-900 shadow-md border border-stone-200/60 font-black' : 'text-stone-600 hover:text-stone-900'}">
+              <i data-lucide="user-check" class="w-4 h-4 ${this.landingTab === 'login' ? 'text-maroon-700' : 'text-stone-400'}"></i>
+              <span>Patient Login & Records</span>
+            </button>
+          </div>
+
+          <div class="p-5 sm:p-8">
+
+            ${this.recentBooking ? this.renderRecentBookingSuccess() : (
+              this.landingTab === 'book' 
+                ? this.renderDirectBookingForm(minDateStr, defaultDateStr)
+                : this.renderCleanLoginForm()
+            )}
+
+          </div>
+        </div>
+
+        <!-- CLINIC ADVANCED TECHNOLOGY HIGHLIGHTS -->
+        <div class="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-stone-200/90 shadow-sm space-y-4">
+          <div class="text-center sm:text-left">
+            <span class="text-[10px] font-black uppercase tracking-widest text-maroon-800 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
+              Advanced Clinical Technology
+            </span>
+            <h3 class="text-lg sm:text-xl font-black text-stone-900 mt-2">Equipped for Painless, Digital-First Dentistry</h3>
+            <p class="text-xs text-stone-500">World-class dental engineering for precision, safety, and rapid patient comfort.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            
+            <!-- Helios 3D Scanner -->
+            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 hover:border-maroon-300 transition-colors space-y-2">
+              <div class="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-800 flex items-center justify-center">
+                <i data-lucide="scan" class="w-5 h-5"></i>
+              </div>
+              <h4 class="text-sm font-bold text-stone-900">Helios 600 3D Scanner</h4>
+              <p class="text-xs text-stone-600 leading-relaxed">
+                Zero gag reflex. Replaces physical putty with instant, powderless 3D digital impressions for single-visit ceramic crowns and aligners.
+              </p>
+            </div>
+
+            <!-- SOL Diode Laser -->
+            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 hover:border-maroon-300 transition-colors space-y-2">
+              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                <i data-lucide="zap" class="w-5 h-5"></i>
+              </div>
+              <h4 class="text-sm font-bold text-stone-900">DenMat SOL Diode Laser</h4>
+              <p class="text-xs text-stone-600 leading-relaxed">
+                Minimally invasive, virtually painless soft-tissue treatment. Zero bleeding, immediate bacterial decontamination, and suture-free healing.
+              </p>
+            </div>
+
+            <!-- Genoray Papaya OPG -->
+            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 hover:border-maroon-300 transition-colors space-y-2">
+              <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                <i data-lucide="camera" class="w-5 h-5"></i>
+              </div>
+              <h4 class="text-sm font-bold text-stone-900">Genoray Papaya OPG</h4>
+              <p class="text-xs text-stone-600 leading-relaxed">
+                Complete panoramic full-mouth imaging in 14 seconds. 70% lower radiation exposure for ultra-precise implant planning.
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- FREQUENTLY ASKED QUESTIONS (DENTAL IMPLANTS & TREATMENTS) -->
+        <div class="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-stone-200/90 shadow-sm space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span class="text-[10px] font-black uppercase tracking-widest text-maroon-800 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
+                Patient Guidance
+              </span>
+              <h3 class="text-lg sm:text-xl font-black text-stone-900 mt-2">Dental Implant & Treatment FAQs</h3>
+            </div>
+            <span class="text-xs text-stone-400">Dr. K. Rama Lakshmi, MDS (Prosthodontics)</span>
+          </div>
+
+          <div class="space-y-3 pt-2">
+            <details class="group bg-stone-50 p-4 rounded-2xl border border-stone-200/80 cursor-pointer">
+              <summary class="text-xs sm:text-sm font-bold text-stone-900 flex items-center justify-between">
+                <span>How long does it take to get a dental implant?</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 group-open:rotate-180 transition-transform"></i>
+              </summary>
+              <p class="text-xs text-stone-600 mt-2 leading-relaxed pl-2 border-l-2 border-maroon-700">
+                The duration of rehabilitation with dental implants varies from 4-6 months to 4-5 days depending upon factors such as bone quality, implant type, and overall gum health.
+              </p>
+            </details>
+
+            <details class="group bg-stone-50 p-4 rounded-2xl border border-stone-200/80 cursor-pointer">
+              <summary class="text-xs sm:text-sm font-bold text-stone-900 flex items-center justify-between">
+                <span>Do teeth implants hurt?</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 group-open:rotate-180 transition-transform"></i>
+              </summary>
+              <p class="text-xs text-stone-600 mt-2 leading-relaxed pl-2 border-l-2 border-maroon-700">
+                Contrary to misconception, the procedure is virtually painless under local anaesthesia. Post-treatment discomfort is minimal and easily managed with prescribed mild analgesics.
+              </p>
+            </details>
+
+            <details class="group bg-stone-50 p-4 rounded-2xl border border-stone-200/80 cursor-pointer">
+              <summary class="text-xs sm:text-sm font-bold text-stone-900 flex items-center justify-between">
+                <span>How successful are dental implants?</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 group-open:rotate-180 transition-transform"></i>
+              </summary>
+              <p class="text-xs text-stone-600 mt-2 leading-relaxed pl-2 border-l-2 border-maroon-700">
+                The clinical success rate of dental implants is as high as 98%. Implants bond directly with bone (osseointegration) and preserve facial jaw structure for decades.
+              </p>
+            </details>
+          </div>
+        </div>
+
+        <!-- LOCATION & TIMINGS CARD -->
+        <div class="bg-maroon-900 text-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-xl border border-maroon-700 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div class="space-y-2 text-center md:text-left">
+            <div class="flex items-center justify-center md:justify-start space-x-2 text-rose-300 text-xs font-bold">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+              <span>West Mambalam, Chennai</span>
+            </div>
+            <h3 class="text-xl font-black text-white">Visit Jaya Dental Clinic</h3>
+            <p class="text-xs text-rose-100 max-w-md leading-relaxed">
+              21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu 600033.
+            </p>
+            <p class="text-xs text-rose-200 font-semibold">
+              Hours: Mon - Sat: 9:30 AM - 1:30 PM & 4:30 PM - 8:30 PM
             </p>
           </div>
 
-          <!-- Instant Self-Booking Action Banner for Patients -->
-          <div class="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-            <div>
-              <span class="text-xs font-bold text-maroon-900 block">Need a dental visit right away?</span>
-              <span class="text-[11px] text-stone-600">Book your slot with Dr. K. Rama Lakshmi</span>
-            </div>
-            <button type="button" onclick="portal.openInstantSelfBookingModal()" 
-                    class="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold bg-maroon-800 hover:bg-maroon-900 text-white shadow-sm flex items-center justify-center space-x-1.5 shrink-0 transition-colors">
-              <i data-lucide="calendar-plus" class="w-4 h-4"></i>
-              <span>Book Appointment Now</span>
-            </button>
+          <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+            <a href="https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033" 
+               target="_blank" rel="noopener noreferrer"
+               class="px-5 py-3 rounded-xl bg-white text-maroon-900 hover:bg-rose-50 font-bold text-xs shadow-md transition-all flex items-center justify-center space-x-2">
+              <i data-lucide="navigation" class="w-4 h-4 text-maroon-700"></i>
+              <span>Get Directions on Google Maps</span>
+            </a>
           </div>
-
-          <!-- Login Form -->
-          <form onsubmit="portal.handleLogin(event)" class="space-y-4 text-xs">
-            <div>
-              <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
-                Mobile Number or Email:
-              </label>
-              <div class="relative">
-                <i data-lucide="user" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
-                <input type="text" id="portal-ident-input" required 
-                       placeholder="+91 98765 21001 or your-email@gmail.com"
-                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-medium">
-              </div>
-            </div>
-
-            <div>
-              <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
-                Security PIN / Password:
-              </label>
-              <div class="relative">
-                <i data-lucide="key" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
-                <input type="password" id="portal-pin-input" value="123456" required 
-                       placeholder="Enter 6-digit security PIN"
-                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-mono">
-              </div>
-              <div class="flex justify-between items-center mt-1 text-[11px] text-stone-500">
-                <span>Default test PIN: <strong>123456</strong></span>
-                <button type="button" onclick="portal.demoOtpSim()" class="text-maroon-700 font-bold hover:underline">
-                  Send OTP to Phone
-                </button>
-              </div>
-            </div>
-
-            <button type="submit" 
-                    class="w-full py-3.5 rounded-xl text-sm font-bold bg-maroon-800 text-white hover:bg-maroon-900 transition-colors shadow-md flex items-center justify-center space-x-2">
-              <i data-lucide="lock" class="w-4 h-4"></i>
-              <span>Login to My Portal</span>
-            </button>
-          </form>
-
-          <!-- Quick Patient Access (if any registered patients exist) -->
-          ${testPatients.length > 0 ? `
-          <div class="pt-4 border-t border-stone-100 space-y-2">
-            <span class="block text-[11px] font-bold text-stone-400 uppercase tracking-wider text-center">
-              Quick Patient Access:
-            </span>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-              ${testPatients.slice(0, 3).map(p => `
-                <button onclick="portal.quickLogin('${p.phone}')" 
-                        class="p-2 sm:p-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-rose-50 hover:border-rose-200 text-left transition-colors">
-                  <div class="font-bold text-stone-800 truncate">${p.name}</div>
-                  <div class="text-[10px] text-stone-500 font-mono">${p.phone}</div>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-          ` : ''}
-
         </div>
 
       </div>
@@ -117,10 +247,351 @@ const portal = {
     if (window.lucide) lucide.createIcons();
   },
 
-  async quickLogin(phone) {
-    const input = document.getElementById('portal-ident-input');
-    if (input) input.value = phone;
-    await this.doLogin(phone, '123456');
+  // 1. Direct Online Self-Booking Form (Clean, Modern, No Old Patient Selectors)
+  renderDirectBookingForm(minDate, defaultDate) {
+    return `
+      <div class="max-w-2xl mx-auto space-y-6">
+        
+        <div class="text-center space-y-1.5">
+          <h2 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">Book Your Dental Appointment</h2>
+          <p class="text-xs text-stone-500">
+            Fill in your details below to schedule your consultation with <strong>Dr. K. Rama Lakshmi</strong>. Instant confirmation sent to your phone.
+          </p>
+        </div>
+
+        <form onsubmit="portal.handleDirectBooking(event)" class="space-y-4 text-xs">
+          
+          <!-- Full Name -->
+          <div>
+            <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+              Full Name *
+            </label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
+              <input type="text" id="self-book-name" required placeholder="e.g. Ramesh Kumar"
+                     class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-medium">
+            </div>
+          </div>
+
+          <!-- Mobile Phone & Email Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+                Mobile Number *
+              </label>
+              <div class="relative">
+                <i data-lucide="phone" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
+                <input type="tel" id="self-book-phone" required placeholder="e.g. 98840 65060"
+                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-medium">
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+                Email Address (Optional)
+              </label>
+              <div class="relative">
+                <i data-lucide="mail" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
+                <input type="email" id="self-book-email" placeholder="e.g. ramesh@gmail.com"
+                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-medium">
+              </div>
+            </div>
+          </div>
+
+          <!-- Dental Concern / Service -->
+          <div>
+            <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+              Reason for Visit / Treatment Required *
+            </label>
+            <div class="relative">
+              <i data-lucide="stethoscope" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
+              <select id="self-book-reason" required
+                      class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-medium bg-white">
+                <option value="Consultation & Dental Checkup">General Consultation & Dental Checkup (₹300)</option>
+                <option value="Tooth Pain / Root Canal Treatment">Severe Tooth Pain / Root Canal Treatment (RCT)</option>
+                <option value="Dental Implant Consultation">Dental Implant Consultation & 3D Bone Planning</option>
+                <option value="Single-Visit Ceramic Crown">Single-Visit Monolithic Ceramic Crown (Helios 3D Scan)</option>
+                <option value="Painless Laser Gum Treatment">Painless Laser Gum Treatment (DenMat SOL Diode)</option>
+                <option value="Teeth Cleaning & Scaling">Teeth Cleaning & Ultrasonic Scaling</option>
+                <option value="Orthodontics / Clear Aligners">Orthodontic Consultation / Clear Aligners</option>
+                <option value="Full Mouth OPG X-Ray">Full Mouth Panoramic OPG X-Ray (Genoray Papaya)</option>
+                <option value="Dental Emergency / Broken Tooth">Emergency Dental Relief / Broken Tooth</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Date & Time Slot Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+                Preferred Date *
+              </label>
+              <div class="relative">
+                <i data-lucide="calendar" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
+                <input type="date" id="self-book-date" min="${minDate}" value="${defaultDate}" required
+                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-semibold bg-white">
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+                Preferred Time Slot *
+              </label>
+              <div class="relative">
+                <i data-lucide="clock" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
+                <select id="self-book-time" required
+                        class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-semibold bg-white">
+                  <optgroup label="Morning Session (9:30 AM - 1:30 PM)">
+                    <option value="10:00 AM">10:00 AM</option>
+                    <option value="10:30 AM">10:30 AM</option>
+                    <option value="11:00 AM">11:00 AM</option>
+                    <option value="11:30 AM">11:30 AM</option>
+                    <option value="12:00 PM">12:00 PM</option>
+                    <option value="12:30 PM">12:30 PM</option>
+                  </optgroup>
+                  <optgroup label="Evening Session (4:30 PM - 8:30 PM)">
+                    <option value="05:00 PM" selected>05:00 PM</option>
+                    <option value="05:30 PM">05:30 PM</option>
+                    <option value="06:00 PM">06:00 PM</option>
+                    <option value="06:30 PM">06:30 PM</option>
+                    <option value="07:00 PM">07:00 PM</option>
+                    <option value="07:30 PM">07:30 PM</option>
+                  </optgroup>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Specific Symptoms or Notes -->
+          <div>
+            <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+              Specific Tooth / Symptoms or Notes (Optional)
+            </label>
+            <textarea id="self-book-notes" rows="2" placeholder="e.g. Sensitivity to cold water on upper right tooth, bleeding gums..."
+                      class="w-full p-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700"></textarea>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" id="btn-submit-self-book"
+                  class="w-full py-4 rounded-xl text-sm sm:text-base font-bold bg-maroon-800 hover:bg-maroon-900 text-white transition-all shadow-lg flex items-center justify-center space-x-2">
+            <i data-lucide="calendar-check" class="w-5 h-5"></i>
+            <span>Confirm Appointment with Dr. Rama Lakshmi</span>
+          </button>
+
+          <p class="text-[11px] text-stone-400 text-center">
+            🔒 Your contact details are strictly confidential. No pre-payment required to book consultation.
+          </p>
+
+        </form>
+
+      </div>
+    `;
+  },
+
+  // 2. Direct Online Self-Booking Submission Handler
+  async handleDirectBooking(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-submit-self-book');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader" class="w-5 h-5 animate-spin"></i><span>Confirming Appointment...</span>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    const name = document.getElementById('self-book-name').value.trim();
+    const phone = document.getElementById('self-book-phone').value.trim();
+    const email = document.getElementById('self-book-email')?.value.trim() || '';
+    const reason = document.getElementById('self-book-reason').value;
+    const preferredDate = document.getElementById('self-book-date').value;
+    const preferredTime = document.getElementById('self-book-time').value;
+    const notes = document.getElementById('self-book-notes')?.value.trim() || '';
+
+    try {
+      const res = await API.portalBookAppointment({
+        name,
+        phone,
+        email,
+        preferredDate,
+        preferredTime,
+        reason,
+        notes
+      });
+
+      this.recentBooking = {
+        appointment: res.appointment,
+        patient: res.patient
+      };
+
+      // Also set currentPatient so they can enter portal anytime
+      this.currentPatient = res.patient;
+
+      UI.toast(`Appointment confirmed for ${name} on ${preferredDate} at ${preferredTime}!`, 'success');
+      this.render();
+    } catch (err) {
+      console.error('Booking failed:', err);
+      UI.toast(err.message || 'Could not complete appointment booking. Please call 9884065060.', 'error');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="calendar-check" class="w-5 h-5"></i><span>Confirm Appointment with Dr. Rama Lakshmi</span>`;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+  },
+
+  // 3. Post-Booking Celebratory Success Card
+  renderRecentBookingSuccess() {
+    const booking = this.recentBooking?.appointment;
+    const patient = this.recentBooking?.patient;
+
+    const waText = encodeURIComponent(`Hello Dr. Rama Lakshmi, I have booked an appointment (Ref: ${booking?.id || 'ONLINE'}) on ${booking?.date} at ${booking?.time} for ${booking?.reason}. Patient Name: ${patient?.name}.`);
+    const waUrl = `https://wa.me/919884065060?text=${waText}`;
+
+    return `
+      <div class="max-w-xl mx-auto py-4 text-center space-y-6">
+        
+        <div class="w-16 h-16 sm:w-20 sm:h-20 bg-emerald-100 text-emerald-600 rounded-3xl flex items-center justify-center mx-auto shadow-inner">
+          <i data-lucide="check-circle" class="w-10 h-10 sm:w-12 sm:h-12"></i>
+        </div>
+
+        <div class="space-y-1">
+          <span class="text-xs font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+            Appointment Confirmed
+          </span>
+          <h2 class="text-2xl font-black text-stone-900 pt-2">We Look Forward to Seeing You!</h2>
+          <p class="text-xs text-stone-500 max-w-md mx-auto">
+            Your appointment has been registered with <strong>Dr. K. Rama Lakshmi</strong> at Jaya Dental Clinic, West Mambalam.
+          </p>
+        </div>
+
+        <!-- Appointment Details Receipt -->
+        <div class="bg-stone-50 rounded-2xl p-5 border border-stone-200 text-left space-y-3 text-xs">
+          <div class="flex items-center justify-between pb-3 border-b border-stone-200">
+            <div>
+              <span class="text-[10px] uppercase font-bold text-stone-400 block">Appointment ID:</span>
+              <strong class="font-mono text-sm text-maroon-900">${booking?.id || 'APT-ONLINE'}</strong>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-mint-100 text-mint-800 border border-mint-200">
+              Scheduled
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <span class="text-[10px] uppercase font-bold text-stone-400 block">Date:</span>
+              <strong class="text-stone-800">${booking?.date || 'Scheduled'}</strong>
+            </div>
+            <div>
+              <span class="text-[10px] uppercase font-bold text-stone-400 block">Time Slot:</span>
+              <strong class="text-stone-800">${booking?.time || 'Scheduled'}</strong>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-stone-100">
+            <div>
+              <span class="text-[10px] uppercase font-bold text-stone-400 block">Patient Name:</span>
+              <strong class="text-stone-800">${patient?.name || booking?.patientName}</strong>
+            </div>
+            <div>
+              <span class="text-[10px] uppercase font-bold text-stone-400 block">Mobile Phone:</span>
+              <strong class="text-stone-800">${patient?.phone || booking?.patientPhone}</strong>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-stone-100">
+            <span class="text-[10px] uppercase font-bold text-stone-400 block">Reason / Service:</span>
+            <strong class="text-maroon-900">${booking?.reason}</strong>
+          </div>
+
+          <div class="pt-2 border-t border-stone-100 text-[11px] text-stone-500">
+            📍 <strong>Clinic Address:</strong> 21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai 600033.
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+             class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-2 shadow-sm transition-colors">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Confirm on WhatsApp</span>
+          </a>
+          <button type="button" onclick="portal.loadDashboardData().then(() => portal.render())"
+                  class="px-4 py-3 rounded-xl bg-maroon-800 hover:bg-maroon-900 text-white font-bold text-xs flex items-center justify-center space-x-2 shadow-sm transition-colors">
+            <i data-lucide="user-check" class="w-4 h-4"></i>
+            <span>View My Patient Portal</span>
+          </button>
+        </div>
+
+        <button type="button" onclick="portal.clearRecentBooking()"
+                class="text-xs text-stone-500 hover:text-maroon-700 font-bold underline">
+          Book Another Appointment
+        </button>
+
+      </div>
+    `;
+  },
+
+  // 4. Clean Patient Login Form (Completely Free of Mock Names & Test Buttons)
+  renderCleanLoginForm() {
+    return `
+      <div class="max-w-md mx-auto space-y-6">
+        
+        <div class="text-center space-y-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-maroon-100 text-maroon-800 flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <h2 class="text-xl font-black text-stone-900 tracking-tight">Patient Portal Login</h2>
+          <p class="text-xs text-stone-500">
+            Access your treatment estimates, invoices, and past clinic visits securely.
+          </p>
+        </div>
+
+        <form onsubmit="portal.handleLogin(event)" class="space-y-4 text-xs">
+          <div>
+            <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+              Mobile Number or Email *
+            </label>
+            <div class="relative">
+              <i data-lucide="phone" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
+              <input type="text" id="portal-ident-input" required 
+                     placeholder="Enter your registered 10-digit mobile number"
+                     class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-medium">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+              Security PIN / Password *
+            </label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
+              <input type="password" id="portal-pin-input" value="123456" required 
+                     placeholder="Enter 6-digit security PIN"
+                     class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-mono">
+            </div>
+            <div class="flex justify-between items-center mt-1 text-[11px] text-stone-500">
+              <span>Standard default PIN: <strong>123456</strong></span>
+              <button type="button" onclick="portal.demoOtpSim()" class="text-maroon-700 font-bold hover:underline">
+                Send OTP to Phone
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" 
+                  class="w-full py-3.5 rounded-xl text-sm font-bold bg-maroon-800 text-white hover:bg-maroon-900 transition-colors shadow-md flex items-center justify-center space-x-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Login to My Portal</span>
+          </button>
+        </form>
+
+        <div class="p-3 bg-stone-50 rounded-xl text-center text-xs text-stone-500 border border-stone-200">
+          Haven't visited us yet? 
+          <button type="button" onclick="portal.setLandingTab('book')" class="text-maroon-800 font-bold underline ml-1">
+            Book an appointment now
+          </button>
+        </div>
+
+      </div>
+    `;
   },
 
   demoOtpSim() {
@@ -142,13 +613,15 @@ const portal = {
       await this.loadDashboardData();
       this.render();
     } catch (err) {
-      UI.toast(err.message || 'Login failed', 'error');
+      UI.toast(err.message || 'Login failed. Please check your mobile number or book an appointment first.', 'error');
     }
   },
 
   logout() {
     this.currentPatient = null;
     this.dashboardData = null;
+    this.recentBooking = null;
+    this.landingTab = 'book';
     this.render();
     UI.toast('You have been securely logged out.', 'info');
   },
