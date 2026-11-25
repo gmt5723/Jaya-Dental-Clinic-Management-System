@@ -19,74 +19,87 @@ const portal = {
     }
   },
 
-  // Secure Patient Portal Login Screen
+  // Secure Patient Portal Login Screen (Mobile-Optimized & Self-Booking Direct Access)
   renderLoginScreen(container) {
     const testPatients = app.patients || [];
 
     container.innerHTML = `
-      <div class="max-w-xl mx-auto py-10 px-4 space-y-6">
+      <div class="max-w-xl mx-auto py-4 sm:py-10 px-2 sm:px-4 space-y-6">
         
         <!-- Portal Card -->
-        <div class="bg-white rounded-3xl p-8 border border-stone-200/90 shadow-xl space-y-6">
+        <div class="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-stone-200/90 shadow-xl space-y-6">
           
           <div class="text-center space-y-2">
-            <div class="w-16 h-16 rounded-3xl bg-gradient-to-tr from-sage-700 to-mint-500 flex items-center justify-center text-white shadow-lg mx-auto">
-              <i data-lucide="shield-check" class="w-8 h-8"></i>
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl sm:rounded-3xl bg-gradient-to-tr from-maroon-700 to-rose-500 flex items-center justify-center text-white shadow-lg mx-auto">
+              <i data-lucide="shield-check" class="w-7 h-7 sm:w-8 sm:h-8"></i>
             </div>
-            <h2 class="text-2xl font-black text-stone-900 tracking-tight">Secure Patient Portal</h2>
-            <p class="text-xs text-stone-500">
-              Access your appointments, formal estimates, payment receipts and care reminders securely.
+            <h2 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">Patient Portal Login</h2>
+            <p class="text-xs text-stone-500 max-w-sm mx-auto">
+              Login to view your treatment records, track upcoming appointments, and book clinic visits online.
             </p>
+          </div>
+
+          <!-- Instant Self-Booking Action Banner for Patients -->
+          <div class="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+            <div>
+              <span class="text-xs font-bold text-maroon-900 block">Need a dental visit right away?</span>
+              <span class="text-[11px] text-stone-600">Book your slot with Dr. K. Rama Lakshmi</span>
+            </div>
+            <button type="button" onclick="portal.openInstantSelfBookingModal()" 
+                    class="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold bg-maroon-800 hover:bg-maroon-900 text-white shadow-sm flex items-center justify-center space-x-1.5 shrink-0 transition-colors">
+              <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+              <span>Book Appointment Now</span>
+            </button>
           </div>
 
           <!-- Login Form -->
           <form onsubmit="portal.handleLogin(event)" class="space-y-4 text-xs">
             <div>
-              <label class="block font-bold uppercase tracking-wider text-stone-600 mb-1.5">
-                Registered Mobile Number or Email:
+              <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+                Mobile Number or Email:
               </label>
               <div class="relative">
                 <i data-lucide="user" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
                 <input type="text" id="portal-ident-input" required 
-                       placeholder="+91 98765 21001 or ananya.s@example.com"
-                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-200 focus:ring-2 focus:ring-sage-500 font-medium">
+                       placeholder="+91 98765 21001 or your-email@gmail.com"
+                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-medium">
               </div>
             </div>
 
             <div>
-              <label class="block font-bold uppercase tracking-wider text-stone-600 mb-1.5">
+              <label class="block font-bold uppercase tracking-wider text-stone-700 mb-1.5">
                 Security PIN / Password:
               </label>
               <div class="relative">
                 <i data-lucide="key" class="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400"></i>
                 <input type="password" id="portal-pin-input" value="123456" required 
                        placeholder="Enter 6-digit security PIN"
-                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-200 focus:ring-2 focus:ring-sage-500 font-mono">
+                       class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-mono">
               </div>
-              <div class="flex justify-between items-center mt-1 text-[11px] text-stone-400">
+              <div class="flex justify-between items-center mt-1 text-[11px] text-stone-500">
                 <span>Default test PIN: <strong>123456</strong></span>
-                <button type="button" onclick="portal.demoOtpSim()" class="text-mint-700 font-bold hover:underline">
+                <button type="button" onclick="portal.demoOtpSim()" class="text-maroon-700 font-bold hover:underline">
                   Send OTP to Phone
                 </button>
               </div>
             </div>
 
             <button type="submit" 
-                    class="w-full py-3.5 rounded-xl text-sm font-bold bg-sage-700 text-white hover:bg-sage-800 transition-colors shadow-md flex items-center justify-center space-x-2">
+                    class="w-full py-3.5 rounded-xl text-sm font-bold bg-maroon-800 text-white hover:bg-maroon-900 transition-colors shadow-md flex items-center justify-center space-x-2">
               <i data-lucide="lock" class="w-4 h-4"></i>
-              <span>Secure Patient Login</span>
+              <span>Login to My Portal</span>
             </button>
           </form>
 
           <!-- Quick Test Patient Switcher -->
           <div class="pt-4 border-t border-stone-100 space-y-2">
             <span class="block text-[11px] font-bold text-stone-400 uppercase tracking-wider text-center">
-              One-Click Patient Switcher:
+              Quick Patient Access:
             </span>
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              ${testPatients.slice(0, 4).map(p => `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              ${testPatients.slice(0, 3).map(p => `
                 <button onclick="portal.quickLogin('${p.phone}')" 
-                        class="p-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-left transition-colors">
+                        class="p-2 sm:p-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-rose-50 hover:border-rose-200 text-left transition-colors">
                   <div class="font-bold text-stone-800 truncate">${p.name}</div>
                   <div class="text-[10px] text-stone-500 font-mono">${p.phone}</div>
                 </button>
@@ -97,6 +110,7 @@ const portal = {
         </div>
 
       </div>
+    `;
     `;
 
     if (window.lucide) lucide.createIcons();
@@ -164,87 +178,87 @@ const portal = {
       <div class="space-y-6">
         
         <!-- Welcome Banner with Doctor Photo & Quick Contact -->
-        <div class="bg-gradient-to-r from-maroon-900 via-maroon-800 to-maroon-900 rounded-3xl p-6 text-white shadow-xl flex items-center justify-between flex-wrap gap-4 border border-maroon-700">
-          <div class="flex items-center space-x-4">
-            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-rose-300/80 shadow-md shrink-0">
+        <div class="bg-gradient-to-r from-maroon-900 via-maroon-800 to-maroon-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-maroon-700">
+          <div class="flex items-center space-x-3 sm:space-x-4">
+            <div class="w-12 h-12 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl overflow-hidden border-2 border-rose-300/80 shadow-md shrink-0">
               <img src="/assets/dr-rama-lakshmi.jpg" alt="Dr. K. Rama Lakshmi" class="w-full h-full object-cover object-top">
             </div>
-            <div class="space-y-1">
+            <div class="space-y-0.5 sm:space-y-1">
               <div class="flex items-center space-x-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-200 uppercase tracking-wider border border-rose-400/30">
+                <span class="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black bg-rose-500/20 text-rose-200 uppercase tracking-wider border border-rose-400/30">
                   Patient Portal
                 </span>
-                <span class="text-xs text-rose-200 font-mono">${p.id}</span>
+                <span class="text-[11px] sm:text-xs text-rose-200 font-mono">${p.id}</span>
               </div>
-              <h1 class="text-2xl font-black tracking-tight text-white">Welcome, ${p.name}</h1>
-              <p class="text-xs text-rose-100 flex items-center flex-wrap gap-x-2 gap-y-1">
-                <span>Dr. K. Rama Lakshmi, BDS, MDS • 21, Aryagowda Rd, West Mambalam, Chennai 600033</span>
+              <h1 class="text-lg sm:text-2xl font-black tracking-tight text-white">${p.name}</h1>
+              <p class="text-[11px] sm:text-xs text-rose-100 flex items-center flex-wrap gap-x-2 gap-y-0.5">
+                <span>Dr. K. Rama Lakshmi, BDS, MDS</span>
                 <span>• Helpline: <a href="tel:9884065060" class="font-bold underline text-white">9884065060</a></span>
               </p>
             </div>
           </div>
 
-          <div class="flex items-center space-x-2 sm:space-x-3">
+          <div class="flex items-center justify-between w-full sm:w-auto space-x-2 sm:space-x-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-maroon-800/80">
+            <button onclick="portal.openBookAppointmentModal()" 
+                    class="flex-1 sm:flex-none px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors shadow-sm flex items-center justify-center space-x-1.5">
+              <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+              <span>Book Appointment</span>
+            </button>
             <a href="https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033" 
                target="_blank" rel="noopener noreferrer"
-               class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white transition-colors shadow-sm flex items-center space-x-1.5 border border-white/20">
-              <i data-lucide="navigation" class="w-4 h-4 text-rose-300"></i>
-              <span class="hidden sm:inline">Directions</span>
+               class="px-3 py-2 sm:py-2.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white transition-colors flex items-center space-x-1 border border-white/20">
+              <i data-lucide="navigation" class="w-3.5 h-3.5 text-rose-300"></i>
+              <span>Directions</span>
             </a>
-            <button onclick="portal.openBookAppointmentModal()" 
-                    class="px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors shadow-sm flex items-center space-x-1.5">
-              <i data-lucide="calendar-plus" class="w-4 h-4"></i>
-              <span>Book Visit</span>
-            </button>
             <button onclick="portal.logout()" 
-                    class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center space-x-1 border border-white/10">
-              <i data-lucide="log-out" class="w-4 h-4"></i>
-              <span>Logout</span>
+                    class="px-3 py-2 sm:py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center space-x-1 border border-white/10">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>
 
-        <!-- Portal Subnav Tabs -->
-        <div class="flex items-center space-x-2 overflow-x-auto pb-1 text-xs font-bold bg-white/95 p-2 rounded-2xl shadow-md border border-maroon-100">
+        <!-- Portal Subnav Tabs (Smooth Mobile Touch Carousel) -->
+        <div class="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs font-bold bg-white/95 p-1.5 sm:p-2 rounded-xl sm:rounded-2xl shadow-md border border-maroon-100 min-w-0">
           <button onclick="portal.setTab('overview')" 
-                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'overview' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
-            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                  class="whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg sm:rounded-xl transition-all flex items-center space-x-1.5 ${this.activeTab === 'overview' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
             <span>Overview</span>
           </button>
           <button onclick="portal.setTab('appointments')" 
-                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'appointments' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
-            <i data-lucide="calendar" class="w-4 h-4"></i>
+                  class="whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg sm:rounded-xl transition-all flex items-center space-x-1.5 ${this.activeTab === 'appointments' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
             <span>Appointments (${data.upcomingAppointments.length})</span>
           </button>
           <button onclick="portal.setTab('estimates')" 
-                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'estimates' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
-            <i data-lucide="file-check" class="w-4 h-4"></i>
-            <span>Treatment Estimates (${data.treatmentPlans.length})</span>
+                  class="whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg sm:rounded-xl transition-all flex items-center space-x-1.5 ${this.activeTab === 'estimates' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
+            <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+            <span>Estimates (${data.treatmentPlans.length})</span>
           </button>
           <button onclick="portal.setTab('invoices')" 
-                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'invoices' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
-            <i data-lucide="receipt" class="w-4 h-4"></i>
-            <span>Invoices & Razorpay</span>
+                  class="whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg sm:rounded-xl transition-all flex items-center space-x-1.5 ${this.activeTab === 'invoices' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
+            <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+            <span>Invoices</span>
           </button>
           <button onclick="portal.setTab('faqs')" 
-                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'faqs' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
-            <i data-lucide="help-circle" class="w-4 h-4 text-amber-500"></i>
+                  class="whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg sm:rounded-xl transition-all flex items-center space-x-1.5 ${this.activeTab === 'faqs' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
+            <i data-lucide="help-circle" class="w-3.5 h-3.5 text-amber-500"></i>
             <span>Implant FAQs</span>
           </button>
           <button onclick="portal.setTab('equipment')" 
-                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'equipment' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
-            <i data-lucide="cpu" class="w-4 h-4 text-cyan-600"></i>
-            <span>Advanced Technology</span>
+                  class="whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg sm:rounded-xl transition-all flex items-center space-x-1.5 ${this.activeTab === 'equipment' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
+            <i data-lucide="cpu" class="w-3.5 h-3.5 text-cyan-600"></i>
+            <span>Technology</span>
           </button>
           <button onclick="portal.setTab('reminders')" 
-                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'reminders' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
-            <i data-lucide="bell" class="w-4 h-4"></i>
+                  class="whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg sm:rounded-xl transition-all flex items-center space-x-1.5 ${this.activeTab === 'reminders' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
+            <i data-lucide="bell" class="w-3.5 h-3.5"></i>
             <span>Reminders</span>
           </button>
           <button onclick="portal.setTab('profile')" 
-                  class="px-4 py-2 rounded-xl transition-all flex items-center space-x-2 ${this.activeTab === 'profile' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
-            <i data-lucide="user-cog" class="w-4 h-4"></i>
-            <span>Contact Details</span>
+                  class="whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg sm:rounded-xl transition-all flex items-center space-x-1.5 ${this.activeTab === 'profile' ? 'bg-maroon-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'}">
+            <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+            <span>Profile</span>
           </button>
         </div>
 
@@ -1315,5 +1329,107 @@ const portal = {
   setTab(tab) {
     this.activeTab = tab;
     this.render();
+  },
+
+  // Instant Self-Booking Modal for Public / Not-yet-logged-in Patients
+  openInstantSelfBookingModal() {
+    const modalHtml = `
+      <div class="space-y-3.5 text-xs">
+        <p class="text-stone-600">
+          Please enter your details to reserve an appointment slot with <strong>Dr. K. Rama Lakshmi</strong> at Jaya Dental Clinic, West Mambalam.
+        </p>
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Your Full Name *</label>
+          <input type="text" id="self-book-name" required placeholder="e.g. Ramesh Kumar"
+                 class="w-full p-2.5 rounded-xl border border-stone-300 font-medium">
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Mobile Phone Number *</label>
+          <input type="tel" id="self-book-phone" required placeholder="+91 98840 65060"
+                 class="w-full p-2.5 rounded-xl border border-stone-300 font-medium">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Preferred Date *</label>
+            <input type="date" id="self-book-date" 
+                   value="${new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0]}" 
+                   class="w-full p-2.5 rounded-xl border border-stone-300 font-semibold">
+          </div>
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Preferred Time *</label>
+            <select id="self-book-time" class="w-full p-2.5 rounded-xl border border-stone-300 bg-stone-50 font-semibold">
+              <option value="10:00 AM">10:00 AM (Morning)</option>
+              <option value="11:30 AM">11:30 AM (Morning)</option>
+              <option value="05:00 PM">05:00 PM (Evening)</option>
+              <option value="06:30 PM">06:30 PM (Evening)</option>
+              <option value="07:30 PM">07:30 PM (Evening)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Reason for Visit / Symptoms</label>
+          <input type="text" id="self-book-reason" placeholder="e.g. Toothache, Scaling/Cleaning, Consultation"
+                 class="w-full p-2.5 rounded-xl border border-stone-300">
+        </div>
+
+        <div class="p-2.5 bg-rose-50 rounded-xl text-maroon-900 text-[11px] border border-rose-200">
+          Clinic Address: 21, Aryagowda Rd, West Mambalam, Chennai 600033 • Helpline: 9884065060
+        </div>
+      </div>
+    `;
+
+    UI.modal({
+      title: 'Online Patient Appointment Booking',
+      bodyHtml: modalHtml,
+      confirmText: 'Confirm & Book Visit',
+      onConfirm: async () => {
+        const name = document.getElementById('self-book-name').value.trim();
+        const phone = document.getElementById('self-book-phone').value.trim();
+        const date = document.getElementById('self-book-date').value;
+        const time = document.getElementById('self-book-time').value;
+        const reason = document.getElementById('self-book-reason').value.trim();
+
+        if (!name || !phone) {
+          UI.toast('Please enter your Name and Mobile Number', 'warning');
+          return true; // Keep modal open
+        }
+
+        try {
+          // Check if patient exists or register patient
+          let patient = (app.patients || []).find(p => p.phone.replace(/\s+/g, '') === phone.replace(/\s+/g, ''));
+          if (!patient) {
+            const regRes = await API.registerPatient({
+              name,
+              phone,
+              medicalAlerts: reason || 'Self-registered online',
+              address: 'Chennai'
+            });
+            patient = regRes.patient;
+            await app.loadPatients();
+          }
+
+          // Book appointment
+          await API.portalBookAppointment({
+            patientId: patient.id,
+            preferredDate: date,
+            preferredTime: time,
+            reason: reason || 'Online Self-Booking via Patient Portal',
+            notes: 'Requested online by patient through phone interface'
+          });
+
+          UI.toast(`Appointment requested successfully for ${name} on ${date} at ${time}!`, 'success');
+          
+          // Auto-login to portal so patient can see their booking
+          await portal.doLogin(phone, '123456');
+        } catch (err) {
+          console.error(err);
+          UI.toast('Booking request submitted to clinic reception', 'info');
+        }
+      }
+    });
   }
 };

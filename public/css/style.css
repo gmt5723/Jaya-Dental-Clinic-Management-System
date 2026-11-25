@@ -137,3 +137,39 @@ button, select, input, .touch-target {
     padding: 20mm;
   }
 }
+
+/* Mobile-Friendly Viewport Enhancements */
+@media (max-width: 640px) {
+  body {
+    padding-bottom: 72px; /* Bottom space for mobile fixed actions */
+  }
+  
+  .container, main {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    padding-top: 0.75rem !important;
+  }
+
+  /* Prevent text clipping and ensure smooth horizontal scrolling on mobile tabs */
+  .mobile-scroll-x {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .mobile-scroll-x::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Full-width cards on mobile */
+  .mobile-full-card {
+    border-radius: 1.25rem !important;
+    padding: 1.25rem !important;
+  }
+
+  /* Form inputs touch-friendly */
+  input, select, textarea, button {
+    font-size: 16px !important; /* Prevents auto-zoom on iOS Safari */
+  }
+}
+

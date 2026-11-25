@@ -1,6 +1,6 @@
 // Jaya Dental Clinic - Master Application Controller & Workflows Engine
 const app = {
-  currentView: 'doctor', // 'doctor' | 'portal' | 'workflows'
+  currentView: 'portal', // Default to Patient Portal for patient-facing experience!
   currentDoctorTab: 'chart', // 'chart' | 'treatment' | 'followups' | 'billing' | 'patients'
   patients: [],
   selectedPatientId: 'JDC-PAT-1001',
@@ -10,6 +10,10 @@ const app = {
   async init() {
     await this.loadPatients();
     this.populateGlobalPatientSelect();
+
+    // Check URL parameters for explicit view if provided (e.g. ?view=doctor)
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialView = urlParams.get('view') || 'portal';
 
     // Initialize individual modules
     await odontogram.init(this.selectedPatientId);
@@ -21,6 +25,8 @@ const app = {
     this.renderBillingView();
     this.renderPatientsView();
     this.renderWorkflowsTour();
+
+    this.switchView(initialView);
 
     if (window.lucide) lucide.createIcons();
   },
@@ -73,13 +79,13 @@ const app = {
     const btnWf = document.getElementById('nav-btn-workflows');
 
     if (btnDoc) {
-      btnDoc.className = `px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-2 ${viewName === 'doctor' ? 'bg-white text-sage-800 shadow-sm' : 'text-stone-600 hover:text-stone-900'}`;
+      btnDoc.className = `px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-1.5 ${viewName === 'doctor' ? 'bg-white text-maroon-900 shadow-md' : 'text-rose-200 hover:text-white'}`;
     }
     if (btnPor) {
-      btnPor.className = `px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-2 ${viewName === 'portal' ? 'bg-white text-sage-800 shadow-sm' : 'text-stone-600 hover:text-stone-900'}`;
+      btnPor.className = `px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-1.5 ${viewName === 'portal' ? 'bg-white text-maroon-900 shadow-md' : 'text-rose-200 hover:text-white'}`;
     }
     if (btnWf) {
-      btnWf.className = `px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-1.5 ${viewName === 'workflows' ? 'bg-white text-amber-800 shadow-sm' : 'text-stone-600 hover:text-stone-900'}`;
+      btnWf.className = `hidden md:flex px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all items-center space-x-1.5 ${viewName === 'workflows' ? 'bg-white text-amber-900 shadow-md' : 'text-rose-200 hover:text-white'}`;
     }
 
     if (viewName === 'portal') {
