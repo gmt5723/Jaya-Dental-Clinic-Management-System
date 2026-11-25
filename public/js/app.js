@@ -3,7 +3,7 @@ const app = {
   currentView: 'portal', // Default to Patient Portal for patient-facing experience!
   currentDoctorTab: 'chart', // 'chart' | 'treatment' | 'followups' | 'billing' | 'patients'
   patients: [],
-  selectedPatientId: 'JDC-PAT-1001',
+  selectedPatientId: null,
   invoices: [],
   payments: [],
 

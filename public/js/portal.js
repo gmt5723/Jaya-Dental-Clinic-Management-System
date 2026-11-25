@@ -91,7 +91,8 @@ const portal = {
             </button>
           </form>
 
-          <!-- Quick Test Patient Switcher -->
+          <!-- Quick Patient Access (if any registered patients exist) -->
+          ${testPatients.length > 0 ? `
           <div class="pt-4 border-t border-stone-100 space-y-2">
             <span class="block text-[11px] font-bold text-stone-400 uppercase tracking-wider text-center">
               Quick Patient Access:
@@ -106,11 +107,11 @@ const portal = {
               `).join('')}
             </div>
           </div>
+          ` : ''}
 
         </div>
 
       </div>
-    `;
     `;
 
     if (window.lucide) lucide.createIcons();
