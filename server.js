@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
+const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -110,17 +111,117 @@ function generateId(prefix) {
 }
 
 // ---------------------------------------------------------------------------
+// REAL EMAIL DISPATCHER (Nodemailer Gmail SMTP -> Dentistrama@gmail.com)
+// ---------------------------------------------------------------------------
+function getClinicNotificationEmail() {
+  const settings = readData('settings.json');
+  return (process.env.CLINIC_ALERT_EMAIL || settings?.clinic?.email || 'Dentistrama@gmail.com').trim();
+}
+
+function isSmtpConfigured() {
+  return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+async function sendClinicEmail({ to, subject, text, html, patientId, patientName, type }) {
+  const recipient = (to || getClinicNotificationEmail()).trim();
+  const smtpUser = (process.env.SMTP_USER || '').trim();
+  const smtpPass = (process.env.SMTP_PASS || '').trim();
+  const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const smtpPort = parseInt(process.env.SMTP_PORT || '465', 10);
+
+  let status = 'Delivered';
+  let failureReason = null;
+  let providerResponse = '';
+
+  if (!smtpUser || !smtpPass) {
+    status = 'Pending SMTP Setup';
+    failureReason = 'Configure SMTP_USER and SMTP_PASS (Gmail App Password) in Netlify Environment Variables to enable live email delivery.';
+    providerResponse = 'Queued (Awaiting SMTP_USER / SMTP_PASS)';
+  } else {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: { user: smtpUser, pass: smtpPass },
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 10000
+      });
+
+      const info = await transporter.sendMail({
+        from: `"Jaya Dental Clinic" <${smtpUser}>`,
+        to: recipient,
+        subject,
+        text,
+        html
+      });
+      providerResponse = `SMTP Sent (${info.messageId || 'ok'})`;
+    } catch (err) {
+      console.error('SMTP Email send error:', err.message);
+      status = 'Failed';
+      failureReason = err.message || 'SMTP delivery error';
+      providerResponse = `SMTP Error: ${err.message}`;
+    }
+  }
+
+  const notifs = readData('notification_logs.json');
+  notifs.push({
+    id: generateId('MAIL'),
+    patientId: patientId || 'CLINIC',
+    patientName: patientName || 'Jaya Dental Clinic',
+    recipient,
+    channel: 'Email',
+    type: type || 'Clinic Alert',
+    scheduledFor: new Date().toISOString(),
+    sentAt: status === 'Delivered' ? new Date().toISOString() : null,
+    status,
+    failureReason,
+    content: subject,
+    providerResponse
+  });
+  writeData('notification_logs.json', notifs);
+
+  return {
+    sent: status === 'Delivered',
+    status,
+    recipient,
+    reason: failureReason || providerResponse
+  };
+}
+
+// ---------------------------------------------------------------------------
 // CLINIC SETTINGS & NOTIFICATION CONFIG
 // ---------------------------------------------------------------------------
 app.get('/api/settings', (req, res) => {
   const settings = readData('settings.json');
-  res.json(settings);
+  res.json({
+    ...settings,
+    smtpStatus: {
+      configured: isSmtpConfigured(),
+      recipientEmail: getClinicNotificationEmail(),
+      senderEmail: process.env.SMTP_USER || settings?.providers?.email?.senderEmail || 'Dentistrama@gmail.com'
+    }
+  });
 });
 
 app.put('/api/settings', (req, res) => {
-  const settings = req.body;
+  const settings = { ...req.body };
+  delete settings.smtpStatus;
   writeData('settings.json', settings);
   res.json({ success: true, settings });
+});
+
+app.post('/api/settings/test-email', async (req, res) => {
+  const targetEmail = (req.body?.to || getClinicNotificationEmail()).trim();
+  const result = await sendClinicEmail({
+    to: targetEmail,
+    subject: 'Jaya Dental Clinic — Live Email Notifications Verified',
+    text: `Hello Dr. K. Rama Lakshmi,\n\nYour Jaya Dental Clinic website email alerts are active. Every new patient registration and appointment booking will be emailed directly to ${targetEmail}.\n\nSite: https://jaya-dental-clinic.netlify.app`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #f0ccd3;border-radius:16px;overflow:hidden"><div style="background:#800020;color:#fff;padding:18px 22px"><h2 style="margin:0;font-size:18px">Jaya Dental Clinic — Email Active</h2></div><div style="padding:20px;color:#1f2937;font-size:14px"><p>Hello <strong>Dr. K. Rama Lakshmi</strong>,</p><p>Your website email notifications are now live. Every new patient registration and appointment booking will be sent directly to <strong>${targetEmail}</strong>.</p></div></div>`,
+    type: 'SMTP Test Email'
+  });
+  res.status(result.sent ? 200 : 400).json({ success: result.sent, emailStatus: result });
 });
 
 // ---------------------------------------------------------------------------
@@ -183,7 +284,7 @@ app.post('/api/portal/auth/login', (req, res) => {
 });
 
 // Patient Self-Registration
-app.post('/api/portal/auth/register', (req, res) => {
+app.post('/api/portal/auth/register', async (req, res) => {
   const { name, phone, email, age, gender, address, pin } = req.body;
   if (!name || !phone) {
     return res.status(400).json({ error: 'Full name and mobile number are required.' });
@@ -231,9 +332,39 @@ app.post('/api/portal/auth/register', (req, res) => {
   patients.push(newPatient);
   writeData('patients.json', patients);
 
+  const clinicEmail = getClinicNotificationEmail();
+  const cleanWa = newPatient.phone.replace(/\D/g, '');
+  const emailStatus = await sendClinicEmail({
+    to: clinicEmail,
+    subject: `New Patient Registered: ${newPatient.name} (${newPatient.id})`,
+    text: `New Patient Registration at Jaya Dental Clinic\n\nPatient Name: ${newPatient.name}\nPatient ID: ${newPatient.id}\nMobile Number: ${newPatient.phone}\nEmail: ${newPatient.email || 'Not provided'}\nAge / Gender: ${newPatient.age || '—'} / ${newPatient.gender}\nRegistered At: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:580px;margin:auto;border:1px solid #f0ccd3;border-radius:16px;overflow:hidden">
+        <div style="background:#800020;color:#fff;padding:18px 22px">
+          <h2 style="margin:0;font-size:18px">New Patient Registered — Jaya Dental Clinic</h2>
+        </div>
+        <div style="padding:20px;color:#1f2937;font-size:14px;line-height:1.6">
+          <p><strong>Patient Name:</strong> ${newPatient.name}</p>
+          <p><strong>Patient ID:</strong> ${newPatient.id}</p>
+          <p><strong>Mobile Phone:</strong> <a href="tel:${newPatient.phone}">${newPatient.phone}</a></p>
+          <p><strong>Email:</strong> ${newPatient.email || 'Not provided'}</p>
+          <p><strong>Age / Gender:</strong> ${newPatient.age || '—'} / ${newPatient.gender}</p>
+          <p style="margin-top:16px">
+            <a href="tel:${newPatient.phone}" style="background:#800020;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold;margin-right:8px">Call Patient</a>
+            <a href="https://wa.me/${cleanWa}" style="background:#059669;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold">WhatsApp Patient</a>
+          </p>
+        </div>
+      </div>
+    `,
+    patientId: newPatient.id,
+    patientName: newPatient.name,
+    type: 'New Patient Registration Email'
+  });
+
   res.json({
     success: true,
-    patient: sanitizePatientForPortal(newPatient)
+    patient: sanitizePatientForPortal(newPatient),
+    emailStatus
   });
 });
 
@@ -392,7 +523,7 @@ app.get('/api/portal/dashboard/:patientId', (req, res) => {
 });
 
 // Patient Request Appointment Booking (Supports direct online self-booking by new or returning patients)
-app.post('/api/portal/appointments/book', (req, res) => {
+app.post('/api/portal/appointments/book', async (req, res) => {
   let { patientId, name, phone, email, preferredDate, preferredTime, reason, notes } = req.body;
   if (!preferredDate || !preferredTime) {
     return res.status(400).json({ error: 'Please choose preferred appointment date and time.' });
@@ -400,15 +531,16 @@ app.post('/api/portal/appointments/book', (req, res) => {
 
   const patients = readData('patients.json');
   let patient = null;
+  let newlyRegistered = false;
 
   if (patientId) {
     patient = patients.find(p => p.id === patientId);
     if (!patient) return res.status(404).json({ error: 'Patient record not found.' });
   } else if (name && phone) {
-    const cleanPhone = phone.replace(/\D/g, '');
-    patient = patients.find(p => p.phone.replace(/\D/g, '').includes(cleanPhone) || cleanPhone.includes(p.phone.replace(/\D/g, '')));
+    const cleanPhone = normalizePhone(phone);
+    patient = patients.find(p => normalizePhone(p.phone) === cleanPhone);
     if (!patient) {
-      // Auto-register new patient
+      newlyRegistered = true;
       const nextPatNum = patients.length + 1001;
       patient = {
         id: `JDC-PAT-${nextPatNum}`,
@@ -419,7 +551,8 @@ app.post('/api/portal/appointments/book', (req, res) => {
         communicationConsent: true,
         portalOptOut: false,
         createdAt: new Date().toISOString(),
-        medicalAlerts: []
+        medicalAlerts: 'None recorded',
+        clinicalNotesList: []
       };
       patients.push(patient);
       writeData('patients.json', patients);
@@ -450,7 +583,54 @@ app.post('/api/portal/appointments/book', (req, res) => {
   appointments.push(newAppointment);
   writeData('appointments.json', appointments);
 
-  res.json({ success: true, appointment: newAppointment, patient });
+  // Send appointment & patient details directly to clinic email (Dentistrama@gmail.com)
+  const clinicEmail = getClinicNotificationEmail();
+  const cleanWa = String(patient.phone || '').replace(/\D/g, '');
+  const emailStatus = await sendClinicEmail({
+    to: clinicEmail,
+    subject: `New Appointment Booking: ${patient.name} — ${preferredDate} at ${preferredTime}`,
+    text: `New Appointment Request at Jaya Dental Clinic\n\nAppointment ID: ${newAppointment.id}\nDate: ${preferredDate}\nTime Slot: ${preferredTime}\nService / Reason: ${newAppointment.reason}\nPatient Notes: ${notes || 'None'}\n\nPatient Details:\nName: ${patient.name} (${patient.id})${newlyRegistered ? ' [New Patient]' : ''}\nMobile Phone: ${patient.phone}\nEmail: ${patient.email || 'Not provided'}\n`,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:580px;margin:auto;border:1px solid #f0ccd3;border-radius:16px;overflow:hidden">
+        <div style="background:#800020;color:#fff;padding:18px 22px">
+          <h2 style="margin:0;font-size:18px">New Appointment Booking — Jaya Dental Clinic</h2>
+          <p style="margin:4px 0 0;font-size:12px;opacity:.9">Ref: ${newAppointment.id}${newlyRegistered ? ' • New Patient Registration' : ''}</p>
+        </div>
+        <div style="padding:20px;color:#1f2937;font-size:14px;line-height:1.6">
+          <div style="background:#fdf2f4;border:1px solid #f6c9d1;border-radius:12px;padding:14px;margin-bottom:14px">
+            <p style="margin:0 0 6px"><strong>Date & Time:</strong> ${preferredDate} at ${preferredTime}</p>
+            <p style="margin:0 0 6px"><strong>Service / Reason:</strong> ${newAppointment.reason}</p>
+            <p style="margin:0"><strong>Patient Notes:</strong> ${notes || 'None'}</p>
+          </div>
+          <p style="margin:4px 0"><strong>Patient Name:</strong> ${patient.name} (${patient.id})</p>
+          <p style="margin:4px 0"><strong>Mobile Phone:</strong> <a href="tel:${patient.phone}">${patient.phone}</a></p>
+          <p style="margin:4px 0"><strong>Email:</strong> ${patient.email || 'Not provided'}</p>
+          <p style="margin-top:16px">
+            <a href="tel:${patient.phone}" style="background:#800020;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold;margin-right:8px">Call Patient</a>
+            <a href="https://wa.me/${cleanWa}" style="background:#059669;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold">WhatsApp Patient</a>
+          </p>
+        </div>
+      </div>
+    `,
+    patientId: patient.id,
+    patientName: patient.name,
+    type: 'New Appointment Booking Email'
+  });
+
+  // Also email confirmation copy to patient if they entered an email address
+  if (patient.email && patient.email.includes('@') && isSmtpConfigured()) {
+    await sendClinicEmail({
+      to: patient.email,
+      subject: `Appointment Request Received — Jaya Dental Clinic (${preferredDate} at ${preferredTime})`,
+      text: `Hello ${patient.name},\n\nThank you for booking with Dr. K. Rama Lakshmi at Jaya Dental Clinic.\n\nBooking Ref: ${newAppointment.id}\nDate: ${preferredDate}\nTime: ${preferredTime}\nService: ${newAppointment.reason}\n\nClinic Address: 21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai 600033\nHelpline: 9884065060`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #f0ccd3;border-radius:16px;overflow:hidden"><div style="background:#800020;color:#fff;padding:18px 22px"><h2 style="margin:0;font-size:18px">Appointment Confirmed — Jaya Dental Clinic</h2></div><div style="padding:20px;color:#1f2937;font-size:14px"><p>Hello <strong>${patient.name}</strong>,</p><p>Your appointment with <strong>Dr. K. Rama Lakshmi, BDS, MDS</strong> has been scheduled:</p><p><strong>Date:</strong> ${preferredDate} at ${preferredTime}<br><strong>Service:</strong> ${newAppointment.reason}<br><strong>Booking Ref:</strong> ${newAppointment.id}</p><p style="font-size:12px;color:#4b5563">21, Aryagowda Rd, West Mambalam, Chennai 600033 • Helpline: 9884065060</p></div></div>`,
+      patientId: patient.id,
+      patientName: patient.name,
+      type: 'Patient Booking Confirmation Email'
+    });
+  }
+
+  res.json({ success: true, appointment: newAppointment, patient, emailStatus });
 });
 
 // Patient Request Reschedule / Cancel

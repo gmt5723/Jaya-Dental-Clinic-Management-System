@@ -117,6 +117,7 @@ async function runTests() {
       assert.strictEqual(res.status, 200);
       assert.strictEqual(res.body.success, true);
       assert.strictEqual(res.body.patient.name, 'Karthik Subramanian');
+      assert.strictEqual(res.body.emailStatus.recipient, 'Dentistrama@gmail.com');
       assert.ok(res.headers['cache-control'].includes('no-store'));
       testPatientId = res.body.patient.id;
 
@@ -187,6 +188,7 @@ async function runTests() {
       });
       assert.strictEqual(bookRes.status, 200);
       assert.strictEqual(bookRes.body.appointment.status, 'Scheduled');
+      assert.strictEqual(bookRes.body.emailStatus.recipient, 'Dentistrama@gmail.com');
 
       const slotsRes = await makeRequest('GET', `/api/portal/appointments/slots?date=${testDate}`);
       assert.strictEqual(slotsRes.status, 200);

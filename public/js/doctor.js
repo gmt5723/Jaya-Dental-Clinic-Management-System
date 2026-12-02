@@ -1163,6 +1163,10 @@ const doctor = {
               <input type="text" id="set-hours" value="${clinic.workingHours || ''}" class="w-full p-2.5 rounded-xl border border-stone-300">
             </div>
             <div>
+              <label class="block font-bold text-stone-700 mb-1">Clinic Notification Email (Registrations & Bookings)</label>
+              <input type="email" id="set-clinic-email" value="${clinic.email || 'Dentistrama@gmail.com'}" class="w-full p-2.5 rounded-xl border border-stone-300 font-semibold">
+            </div>
+            <div>
               <label class="block font-bold text-stone-700 mb-1">Google Pay / Clinic UPI ID</label>
               <input type="text" id="set-upi-vpa" value="${settings.providers?.upi?.vpa || 'dentistrama-1@okicici'}" class="w-full p-2.5 rounded-xl border border-stone-300 font-mono font-bold text-maroon-900">
             </div>
@@ -1171,7 +1175,13 @@ const doctor = {
               <input type="password" id="set-doctor-pin" placeholder="New 6-digit PIN" class="w-full p-2.5 rounded-xl border border-stone-300 font-mono">
             </div>
 
-            <div class="p-3 bg-maroon-50 rounded-2xl border border-maroon-200 text-[11px] text-maroon-900 space-y-1">
+            <div class="p-3.5 bg-maroon-50 rounded-2xl border border-maroon-200 text-[11px] text-maroon-900 space-y-2">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <span><strong>Email Delivery Status:</strong> ${settings.smtpStatus?.configured ? '<span class="text-emerald-700 font-bold">● Live SMTP Connected</span>' : '<span class="text-amber-700 font-bold">● Needs SMTP_USER & SMTP_PASS in Netlify</span>'}</span>
+                <button type="button" onclick="doctor.sendTestEmail()" class="!min-h-0 px-3 py-1.5 rounded-lg bg-white border border-maroon-300 text-maroon-900 font-bold hover:bg-rose-50">
+                  Send Test Email
+                </button>
+              </div>
               <div><strong>Active Google Pay UPI:</strong> <span class="font-mono">${settings.providers?.upi?.vpa || 'dentistrama-1@okicici'}</span></div>
               <div><strong>Razorpay Gateway:</strong> <span class="font-mono">${settings.providers?.razorpay?.keyId || 'Configured'}</span></div>
             </div>
@@ -1193,6 +1203,8 @@ const doctor = {
       settings.clinic.phone = document.getElementById('set-phone').value.trim();
       settings.clinic.address = document.getElementById('set-address').value.trim();
       settings.clinic.workingHours = document.getElementById('set-hours').value.trim();
+      const clinicEmail = document.getElementById('set-clinic-email')?.value.trim();
+      if (clinicEmail) settings.clinic.email = clinicEmail;
 
       const upiVpa = document.getElementById('set-upi-vpa')?.value.trim();
       if (upiVpa) {
@@ -1210,6 +1222,16 @@ const doctor = {
       UI.toast('Clinic settings updated successfully', 'success');
     } catch (err) {
       UI.toast('Failed to save settings', 'error');
+    }
+  },
+
+  async sendTestEmail() {
+    const email = document.getElementById('set-clinic-email')?.value.trim() || 'Dentistrama@gmail.com';
+    try {
+      await API.sendTestEmail(email);
+      UI.toast(`Test email delivered to ${email}!`, 'success');
+    } catch (err) {
+      UI.toast(err.message || 'Add SMTP_USER and SMTP_PASS (Gmail App Password) in Netlify Environment Variables to activate live emails.', 'warning', 5500);
     }
   }
 };

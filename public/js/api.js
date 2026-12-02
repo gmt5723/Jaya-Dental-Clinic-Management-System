@@ -106,6 +106,7 @@ const API = {
   // Settings
   getSettings() { return this.request('/api/settings'); },
   updateSettings(data) { return this.request('/api/settings', { method: 'PUT', body: data }); },
+  sendTestEmail(to) { return this.request('/api/settings/test-email', { method: 'POST', body: { to } }); },
 
   // Patient Portal
   portalLogin(identifier, pin) {
