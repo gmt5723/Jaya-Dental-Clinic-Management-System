@@ -26,21 +26,26 @@ app.use(express.static(path.join(__dirname, 'public'), {
   }
 }));
 
-const BUNDLED_DATA_DIR = path.join(__dirname, 'data');
+const BUNDLED_DATA_DIR = fs.existsSync(path.join(__dirname, 'data'))
+  ? path.join(__dirname, 'data')
+  : path.join(process.cwd(), 'data');
+
 function resolveDataDir() {
-  if (process.env.VERCEL || process.env.NOW_REGION) {
+  if (process.env.VERCEL || process.env.NOW_REGION || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME) {
     const tmpDir = '/tmp/jdc-data';
     if (!fs.existsSync(tmpDir)) {
       fs.mkdirSync(tmpDir, { recursive: true });
     }
     try {
-      const files = fs.readdirSync(BUNDLED_DATA_DIR);
-      files.forEach(f => {
-        const dest = path.join(tmpDir, f);
-        if (!fs.existsSync(dest)) {
-          fs.copyFileSync(path.join(BUNDLED_DATA_DIR, f), dest);
-        }
-      });
+      if (fs.existsSync(BUNDLED_DATA_DIR)) {
+        const files = fs.readdirSync(BUNDLED_DATA_DIR);
+        files.forEach(f => {
+          const dest = path.join(tmpDir, f);
+          if (!fs.existsSync(dest)) {
+            fs.copyFileSync(path.join(BUNDLED_DATA_DIR, f), dest);
+          }
+        });
+      }
     } catch (err) {
       console.warn('Bootstrap tmp data warning:', err.message);
     }
