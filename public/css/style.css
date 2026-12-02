@@ -173,7 +173,7 @@ input[type="radio"] {
 /* Mobile & Tablet Viewport Enhancements (< 1024px) */
 @media (max-width: 1023px) {
   body.has-bottom-nav {
-    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(144px + env(safe-area-inset-bottom, 0px));
   }
 }
 

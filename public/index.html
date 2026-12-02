@@ -392,59 +392,59 @@
     </div>
   </footer>
 
-  <!-- STICKY BOTTOM NAVIGATION: PATIENT PORTAL (Mobile & Tablet < 1024px) -->
+  <!-- FLOATING STICKY BOTTOM NAVIGATION: PATIENT PORTAL (Positioned cleanly above hosting badges) -->
   <nav id="patient-bottom-nav" aria-label="Patient Mobile Navigation"
-       class="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-maroon-200 shadow-2xl pb-safe">
-    <div class="grid grid-cols-4 max-w-xl mx-auto">
+       class="no-print lg:hidden fixed bottom-16 inset-x-3 z-40 bg-white/95 backdrop-blur-md border border-maroon-200 rounded-2xl shadow-2xl overflow-hidden max-w-xl mx-auto">
+    <div class="grid grid-cols-4">
       <button type="button" onclick="portal.navTo('home')" data-pnav="home"
-              class="flex flex-col items-center justify-center py-2 px-1 text-[11px] font-bold text-maroon-800">
+              class="flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-bold text-maroon-800">
         <i data-lucide="home" class="w-5 h-5 mb-0.5"></i>
         <span>Home</span>
       </button>
       <button type="button" onclick="portal.navTo('appointments')" data-pnav="appointments"
-              class="flex flex-col items-center justify-center py-2 px-1 text-[11px] font-bold text-stone-500">
+              class="flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-bold text-stone-500">
         <i data-lucide="calendar" class="w-5 h-5 mb-0.5"></i>
         <span>Appointments</span>
       </button>
       <button type="button" onclick="portal.navTo('bills')" data-pnav="bills"
-              class="flex flex-col items-center justify-center py-2 px-1 text-[11px] font-bold text-stone-500">
+              class="flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-bold text-stone-500">
         <i data-lucide="receipt" class="w-5 h-5 mb-0.5"></i>
         <span>Bills</span>
       </button>
       <button type="button" onclick="portal.navTo('profile')" data-pnav="profile"
-              class="flex flex-col items-center justify-center py-2 px-1 text-[11px] font-bold text-stone-500">
+              class="flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-bold text-stone-500">
         <i data-lucide="user" class="w-5 h-5 mb-0.5"></i>
         <span>Profile</span>
       </button>
     </div>
   </nav>
 
-  <!-- STICKY BOTTOM NAVIGATION: DOCTOR CONSOLE (Mobile & Tablet < 1024px when logged in) -->
+  <!-- FLOATING STICKY BOTTOM NAVIGATION: DOCTOR CONSOLE (Positioned cleanly above hosting badges) -->
   <nav id="doctor-bottom-nav" aria-label="Doctor Mobile Navigation"
-       class="no-print hidden lg:hidden fixed bottom-0 inset-x-0 z-40 bg-maroon-950 text-white border-t border-maroon-800 shadow-2xl pb-safe">
-    <div class="grid grid-cols-5 max-w-2xl mx-auto">
+       class="no-print hidden lg:hidden fixed bottom-16 inset-x-3 z-40 bg-maroon-950/95 backdrop-blur-md text-white border border-maroon-700/80 rounded-2xl shadow-2xl overflow-hidden max-w-2xl mx-auto">
+    <div class="grid grid-cols-5">
       <button type="button" onclick="app.switchDoctorTab('home')" data-dnav="home"
-              class="flex flex-col items-center justify-center py-2 px-1 text-[11px] font-bold text-white">
+              class="flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-bold text-white">
         <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
         <span>Home</span>
       </button>
       <button type="button" onclick="app.switchDoctorTab('patients')" data-dnav="patients"
-              class="flex flex-col items-center justify-center py-2 px-1 text-[11px] font-bold text-rose-200">
+              class="flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-bold text-rose-200">
         <i data-lucide="users" class="w-5 h-5 mb-0.5"></i>
         <span>Patients</span>
       </button>
       <button type="button" onclick="app.switchDoctorTab('appointments')" data-dnav="appointments"
-              class="flex flex-col items-center justify-center py-2 px-1 text-[11px] font-bold text-rose-200">
+              class="flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-bold text-rose-200">
         <i data-lucide="calendar-check" class="w-5 h-5 mb-0.5"></i>
         <span>Appts</span>
       </button>
       <button type="button" onclick="app.switchDoctorTab('billing')" data-dnav="billing"
-              class="flex flex-col items-center justify-center py-2 px-1 text-[11px] font-bold text-rose-200">
+              class="flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-bold text-rose-200">
         <i data-lucide="credit-card" class="w-5 h-5 mb-0.5"></i>
         <span>Payments</span>
       </button>
       <button type="button" onclick="doctor.openMoreSheet()" data-dnav="more"
-              class="flex flex-col items-center justify-center py-2 px-1 text-[11px] font-bold text-rose-200">
+              class="flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-bold text-rose-200">
         <i data-lucide="grid" class="w-5 h-5 mb-0.5"></i>
         <span>More</span>
       </button>
@@ -466,7 +466,7 @@
   <div id="modal-container"></div>
 
   <!-- TOAST NOTIFICATION CONTAINER -->
-  <div id="toast-container" class="no-print fixed bottom-20 lg:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-50 space-y-2 pointer-events-none max-w-sm ml-auto"></div>
+  <div id="toast-container" class="no-print fixed bottom-36 lg:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-50 space-y-2 pointer-events-none max-w-sm ml-auto"></div>
 
   <!-- HIDDEN PRINTABLE CONTAINER FOR PDF GENERATION -->
   <div id="printable-area" class="printable-document hidden"></div>
