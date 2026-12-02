@@ -112,39 +112,65 @@ const treatment = {
           </div>
 
           <!-- Actions Toolbar -->
-          <div class="flex items-center space-x-2">
-            <!-- Share with Patient Toggle -->
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button onclick="treatment.toggleShare('${plan.id}', ${!isShared})"
-                    class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${isShared ? 'bg-mint-100 text-mint-800 hover:bg-mint-200' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">
+                    class="flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-1.5 ${isShared ? 'bg-mint-100 text-mint-800 hover:bg-mint-200' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">
               <i data-lucide="${isShared ? 'eye' : 'eye-off'}" class="w-4 h-4"></i>
               <span>${isShared ? 'Visible on Portal' : 'Share to Portal'}</span>
             </button>
 
-            <!-- Download PDF Estimate -->
             <button onclick="treatment.downloadPdf('${plan.id}')" title="Download Treatment Estimate PDF"
-                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sage-50 text-sage-800 hover:bg-sage-100 transition-colors flex items-center space-x-1.5 border border-sage-200">
+                    class="flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold bg-sage-50 text-sage-800 hover:bg-sage-100 transition-colors flex items-center justify-center space-x-1.5 border border-sage-200">
               <i data-lucide="file-down" class="w-4 h-4"></i>
-              <span>PDF Estimate</span>
+              <span>PDF</span>
             </button>
 
-            <!-- Share via WhatsApp -->
             <button onclick="treatment.shareWhatsApp('${plan.id}')" title="Share via WhatsApp Direct"
-                    class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors flex items-center space-x-1">
+                    class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors flex items-center justify-center space-x-1">
               <i data-lucide="message-circle" class="w-4 h-4"></i>
               <span class="hidden sm:inline">WhatsApp</span>
             </button>
 
-            <!-- Share via Email -->
             <button onclick="treatment.shareEmail('${plan.id}')" title="Share via Email from Dentistrama@gmail.com"
-                    class="px-3 py-2 rounded-xl text-xs font-bold bg-stone-700 text-white hover:bg-stone-800 transition-colors flex items-center space-x-1">
+                    class="px-3 py-2 rounded-xl text-xs font-bold bg-stone-700 text-white hover:bg-stone-800 transition-colors flex items-center justify-center space-x-1">
               <i data-lucide="mail" class="w-4 h-4"></i>
               <span class="hidden sm:inline">Email</span>
             </button>
           </div>
         </div>
 
-        <!-- Procedures Table -->
-        <div class="overflow-x-auto">
+        <!-- Mobile Procedure Cards (< md) -->
+        <div class="md:hidden space-y-2.5">
+          ${plan.procedures.map(proc => `
+            <div class="p-3.5 bg-stone-50 rounded-2xl border border-stone-200 text-xs space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-black text-maroon-900">Tooth ${proc.toothNumber}</span>
+                  <span class="text-stone-400 mx-1">•</span>
+                  <span class="text-stone-600 font-semibold">${proc.category}</span>
+                  <div class="font-bold text-stone-900 text-sm mt-0.5">${proc.recommendedProcedure}</div>
+                  <div class="text-[11px] text-stone-500">${proc.diagnosis}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                  proc.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' :
+                  proc.status === 'Accepted' ? 'bg-mint-100 text-mint-800' : 'bg-stone-200 text-stone-700'
+                }">${proc.status}</span>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-stone-200">
+                <span class="font-mono font-bold text-stone-900">₹${proc.estimatedTotal.toLocaleString()}</span>
+                ${proc.status !== 'Completed' ? `
+                  <button onclick="treatment.markProcedureCompleted('${plan.id}', '${proc.id}')"
+                          class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 text-white">
+                    Mark Complete
+                  </button>
+                ` : `<span class="text-emerald-700 font-bold text-[11px]">✓ Done</span>`}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Desktop Procedures Table (>= md) -->
+        <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
             <thead>
               <tr class="border-b border-stone-200 text-stone-400 font-bold uppercase tracking-wider bg-stone-50/50">
@@ -181,11 +207,10 @@ const treatment = {
                     </span>
                   </td>
                   <td class="py-3 px-3 text-center">
-                    <!-- Workflow D: Mark Procedure Completed -->
                     ${proc.status !== 'Completed' ? `
                       <button onclick="treatment.markProcedureCompleted('${plan.id}', '${proc.id}')" 
                               class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
-                              title="Mark Completed, Update Dental Chart & Prompt Invoice/Follow-up (Workflow D)">
+                              title="Mark Completed, Update Dental Chart & Prompt Invoice/Follow-up">
                         Complete
                       </button>
                     ` : `
@@ -288,7 +313,7 @@ const treatment = {
           <strong>Patient:</strong> ${patient.name} (${patient.id}) • Phone: ${patient.phone}
         </div>
 
-        <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div>
             <label class="block font-bold text-stone-600 mb-1">Priority:</label>
             <select id="modal-plan-priority" class="w-full p-2.5 rounded-xl border border-stone-200 bg-stone-50 font-semibold">
@@ -327,15 +352,15 @@ const treatment = {
           <div id="modal-procedures-list" class="space-y-3">
             <!-- Row 1 -->
             <div class="proc-row p-3 bg-stone-50 rounded-2xl border border-stone-200 text-xs space-y-2">
-              <div class="grid grid-cols-3 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                   <label class="block text-[10px] font-bold text-stone-400">Tooth #:</label>
-                  <input type="text" class="proc-tooth w-full p-1.5 rounded-lg border border-stone-200 font-bold" 
+                  <input type="text" class="proc-tooth w-full p-2 rounded-lg border border-stone-200 font-bold" 
                          value="${prefill.initialTooth || '16'}">
                 </div>
                 <div>
                   <label class="block text-[10px] font-bold text-stone-400">Category:</label>
-                  <select class="proc-category w-full p-1.5 rounded-lg border border-stone-200">
+                  <select class="proc-category w-full p-2 rounded-lg border border-stone-200">
                     <option value="Prosthodontics">Prosthodontics</option>
                     <option value="Endodontics">Endodontics</option>
                     <option value="Restorative">Restorative</option>
@@ -347,19 +372,19 @@ const treatment = {
                 </div>
                 <div>
                   <label class="block text-[10px] font-bold text-stone-400">Unit Cost (₹):</label>
-                  <input type="number" class="proc-cost w-full p-1.5 rounded-lg border border-stone-200 font-mono font-bold" 
+                  <input type="number" class="proc-cost w-full p-2 rounded-lg border border-stone-200 font-mono font-bold" 
                          value="8500" oninput="treatment.calcModalEstimate()">
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label class="block text-[10px] font-bold text-stone-400">Diagnosis:</label>
-                  <input type="text" class="proc-diag w-full p-1.5 rounded-lg border border-stone-200" 
+                  <input type="text" class="proc-diag w-full p-2 rounded-lg border border-stone-200" 
                          value="${prefill.initialDiagnosis || 'Coronal breakdown post-RCT'}">
                 </div>
                 <div>
                   <label class="block text-[10px] font-bold text-stone-400">Procedure Name:</label>
-                  <input type="text" class="proc-name w-full p-1.5 rounded-lg border border-stone-200 font-semibold" 
+                  <input type="text" class="proc-name w-full p-2 rounded-lg border border-stone-200 font-semibold" 
                          value="${prefill.initialProcedure || 'Monolithic Zirconia Crown'}">
                 </div>
               </div>

@@ -26,11 +26,16 @@ const API = {
     }
   },
 
-  // Patients
+  // Patients & Doctor Operations
   getPatients() { return this.request('/api/patients'); },
   getPatient(id) { return this.request(`/api/patients/${id}`); },
   createPatient(data) { return this.request('/api/patients', { method: 'POST', body: data }); },
   updatePatient(id, data) { return this.request(`/api/patients/${id}`, { method: 'PUT', body: data }); },
+  addPatientNote(patientId, data) { return this.request(`/api/patients/${patientId}/notes`, { method: 'POST', body: data }); },
+
+  // Doctor Auth & Mobile Dashboard KPIs
+  doctorLogin(pin) { return this.request('/api/doctor/auth/login', { method: 'POST', body: { pin } }); },
+  getDoctorDashboard() { return this.request('/api/doctor/dashboard'); },
 
   // Dental Charts & Odontogram
   getDentalCharts(patientId) { return this.request(`/api/dental-charts/${patientId}`); },
@@ -78,8 +83,11 @@ const API = {
   },
 
   // Appointments
-  getAppointments(patientId) {
-    const query = patientId ? `?patientId=${patientId}` : '';
+  getAppointments(patientId, date) {
+    const params = new URLSearchParams();
+    if (patientId) params.set('patientId', patientId);
+    if (date) params.set('date', date);
+    const query = params.toString() ? `?${params.toString()}` : '';
     return this.request(`/api/appointments${query}`);
   },
   createAppointment(data) { return this.request('/api/appointments', { method: 'POST', body: data }); },
@@ -92,6 +100,18 @@ const API = {
   // Patient Portal
   portalLogin(identifier, pin) {
     return this.request('/api/portal/auth/login', { method: 'POST', body: { identifier, pin } });
+  },
+  portalRegister(data) {
+    return this.request('/api/portal/auth/register', { method: 'POST', body: data });
+  },
+  portalForgotPassword(data) {
+    return this.request('/api/portal/auth/forgot-password', { method: 'POST', body: data });
+  },
+  portalChangePassword(patientId, data) {
+    return this.request(`/api/portal/patient/${patientId}/password`, { method: 'PUT', body: data });
+  },
+  getAvailableSlots(date) {
+    return this.request(`/api/portal/appointments/slots?date=${encodeURIComponent(date)}`);
   },
   getPortalDashboard(patientId) {
     return this.request(`/api/portal/dashboard/${patientId}`);

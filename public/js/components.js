@@ -41,29 +41,33 @@ const UI = {
     }, duration);
   },
 
-  // Modal Dialog
+  // Modal Dialog (Responsive & Scroll-Safe for 320px+ Phones to Desktop)
   modal({ title, bodyHtml, confirmText = 'Confirm', cancelText = 'Cancel', onConfirm, isDanger = false }) {
     const container = document.getElementById('modal-container');
     const modalEl = document.createElement('div');
-    modalEl.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-xs transition-opacity';
+    modalEl.className = 'fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-900/50 backdrop-blur-xs transition-opacity';
     modalEl.innerHTML = `
-      <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-stone-100 transform transition-transform scale-100 space-y-4">
-        <div class="flex items-center justify-between border-b border-stone-100 pb-3">
-          <h3 class="text-lg font-bold text-stone-900">${title}</h3>
-          <button class="close-modal p-1.5 text-stone-400 hover:text-stone-700 rounded-full hover:bg-stone-100">
+      <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-stone-100 transform transition-transform scale-100 overflow-hidden">
+        <div class="flex items-center justify-between border-b border-stone-100 px-5 py-4 shrink-0">
+          <h3 class="text-base sm:text-lg font-bold text-stone-900 pr-2 leading-tight">${title}</h3>
+          <button class="close-modal p-2 text-stone-400 hover:text-stone-700 rounded-full hover:bg-stone-100 shrink-0" aria-label="Close modal">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
-        <div class="text-sm text-stone-600 space-y-3">
+        <div class="text-sm text-stone-600 space-y-3 p-5 overflow-y-auto flex-1">
           ${bodyHtml}
         </div>
-        <div class="flex items-center justify-end space-x-3 pt-3 border-t border-stone-100">
-          <button class="cancel-modal px-4 py-2 text-sm font-semibold text-stone-600 hover:bg-stone-100 rounded-xl transition-colors">
-            ${cancelText}
-          </button>
-          <button class="confirm-modal px-5 py-2 text-sm font-semibold rounded-xl text-white transition-colors shadow-sm ${isDanger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-sage-700 hover:bg-sage-800'}">
-            ${confirmText}
-          </button>
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-3 px-5 py-4 border-t border-stone-100 bg-stone-50/70 shrink-0 pb-safe">
+          ${cancelText ? `
+            <button class="cancel-modal w-full sm:w-auto px-4 py-2.5 text-sm font-semibold text-stone-700 bg-white border border-stone-200 hover:bg-stone-100 rounded-xl transition-colors">
+              ${cancelText}
+            </button>
+          ` : ''}
+          ${confirmText ? `
+            <button class="confirm-modal w-full sm:w-auto px-5 py-2.5 text-sm font-semibold rounded-xl text-white transition-colors shadow-sm ${isDanger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-maroon-800 hover:bg-maroon-900'}">
+              ${confirmText}
+            </button>
+          ` : ''}
         </div>
       </div>
     `;
@@ -73,14 +77,18 @@ const UI = {
 
     const close = () => modalEl.remove();
     modalEl.querySelector('.close-modal').onclick = close;
-    modalEl.querySelector('.cancel-modal').onclick = close;
-    modalEl.querySelector('.confirm-modal').onclick = async () => {
-      if (onConfirm) {
-        const keepOpen = await onConfirm(modalEl);
-        if (keepOpen) return;
-      }
-      close();
-    };
+    const cancelBtn = modalEl.querySelector('.cancel-modal');
+    if (cancelBtn) cancelBtn.onclick = close;
+    const confirmBtn = modalEl.querySelector('.confirm-modal');
+    if (confirmBtn) {
+      confirmBtn.onclick = async () => {
+        if (onConfirm) {
+          const keepOpen = await onConfirm(modalEl);
+          if (keepOpen) return;
+        }
+        close();
+      };
+    }
   },
 
   // FDI Tooth Master Catalog

@@ -1,8 +1,8 @@
-/* Jaya Dental Clinic - Design System & Custom Styles
+/* Jaya Dental Clinic - Mobile-First Design System & Custom Styles
    Theme: Luxury Maroon & Burgundy Palette
    Clinic Phone: 9884065060
    Advanced Tech: Helios Intraoral Scanner, SOL Dental Laser, Genoray Papaya OPG
-   Optimised for iPad touch targets (min 44px) and high-density retina displays
+   Optimised for smartphones (320px+), tablets/iPads (768px+), and desktops (1024px-1440px+)
 */
 
 :root {
@@ -20,6 +20,11 @@
   --sage-accent: #2E5A3E;
 }
 
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
 body {
   background-color: var(--maroon-dark);
   background-image: 
@@ -33,11 +38,26 @@ body {
   min-height: 100vh;
 }
 
-/* iPad Touch Target Rules (Min 44x44px) */
-button, select, input, .touch-target {
+/* Touch Target Rules (44-48px CSS pixels on interactive controls, excluding radios/checkboxes) */
+button,
+select,
+input:not([type="checkbox"]):not([type="radio"]),
+.touch-target {
   min-height: 44px;
-  min-width: 44px;
   touch-action: manipulation;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  touch-action: manipulation;
+  flex-shrink: 0;
+}
+
+/* Safe area padding for fixed mobile bottom navigation */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Custom Scrollbars */
@@ -118,13 +138,25 @@ button, select, input, .touch-target {
   box-shadow: 0 6px 20px rgba(12, 35, 64, 0.45);
 }
 
-/* Print Stylesheet for Invoices, Estimates, and Dental Charts */
+/* Horizontal Scroll Helper for Dense Chips/Tabs */
+.mobile-scroll-x {
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.mobile-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+/* Print Stylesheet for Invoices, Estimates, Receipts, and Dental Charts */
 @media print {
   body {
     background: white !important;
     color: black !important;
+    padding-bottom: 0 !important;
   }
-  .no-print, header, nav, #app-navigation, #toast-container, .ipad-drawer {
+  .no-print, header, nav, #app-navigation, #toast-container, #ipad-drawer, #patient-bottom-nav, #doctor-bottom-nav {
     display: none !important;
   }
   .printable-document {
@@ -134,42 +166,34 @@ button, select, input, .touch-target {
     top: 0;
     width: 100%;
     margin: 0;
-    padding: 20mm;
+    padding: 15mm;
   }
 }
 
-/* Mobile-Friendly Viewport Enhancements */
-@media (max-width: 640px) {
-  body {
-    padding-bottom: 72px; /* Bottom space for mobile fixed actions */
+/* Mobile & Tablet Viewport Enhancements (< 1024px) */
+@media (max-width: 1023px) {
+  body.has-bottom-nav {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
   }
-  
+}
+
+@media (max-width: 640px) {
   .container, main {
     padding-left: 0.75rem !important;
     padding-right: 0.75rem !important;
     padding-top: 0.75rem !important;
   }
 
-  /* Prevent text clipping and ensure smooth horizontal scrolling on mobile tabs */
-  .mobile-scroll-x {
-    display: flex;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-  .mobile-scroll-x::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Full-width cards on mobile */
+  /* Full-width comfortable cards on small screens */
   .mobile-full-card {
     border-radius: 1.25rem !important;
-    padding: 1.25rem !important;
+    padding: 1rem !important;
   }
 
-  /* Form inputs touch-friendly */
-  input, select, textarea, button {
-    font-size: 16px !important; /* Prevents auto-zoom on iOS Safari */
+  /* Prevent iOS auto-zoom on form focus while keeping visual hierarchy */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
-

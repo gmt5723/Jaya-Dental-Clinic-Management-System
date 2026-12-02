@@ -1,41 +1,76 @@
-// Jaya Dental Clinic - Master Application Controller & Workflows Engine
+// Jaya Dental Clinic - Master Application Controller
 const app = {
-  currentView: 'portal', // Default to Patient Portal for patient-facing experience!
-  currentDoctorTab: 'chart', // 'chart' | 'treatment' | 'followups' | 'billing' | 'patients'
+  currentView: 'portal', // 'portal' | 'doctor'
+  currentDoctorTab: 'home', // 'home' | 'patients' | 'appointments' | 'billing' | 'chart' | 'treatment' | 'followups' | 'reports' | 'settings' | 'equipment' | 'faqs'
   patients: [],
   selectedPatientId: null,
   invoices: [],
   payments: [],
+  deferredPwaPrompt: null,
 
   async init() {
+    this.setupPwaInstall();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialView = urlParams.get('view') === 'doctor' ? 'doctor' : 'portal';
+
+    // Initialize patient portal first for fast first-paint
+    portal.init();
+    this.switchView(initialView);
+
+    // Load clinic data if needed (without caching confidential records in browser storage)
     await this.loadPatients();
     this.populateGlobalPatientSelect();
 
-    // Check URL parameters for explicit view if provided (e.g. ?view=doctor)
-    const urlParams = new URLSearchParams(window.location.search);
-    const initialView = urlParams.get('view') || 'portal';
-
-    // Initialize individual modules
     await odontogram.init(this.selectedPatientId);
     await treatment.init(this.selectedPatientId);
     await followups.init();
-    portal.init();
-
     await this.refreshBadges();
-    this.renderBillingView();
-    this.renderPatientsView();
-    this.renderWorkflowsTour();
-
-    this.switchView(initialView);
 
     if (window.lucide) lucide.createIcons();
+  },
+
+  setupPwaInstall() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.deferredPwaPrompt = e;
+      document.getElementById('pwa-install-btn-menu')?.classList.remove('hidden');
+      document.getElementById('pwa-install-banner')?.classList.remove('hidden');
+    });
+  },
+
+  async promptPwaInstall() {
+    if (!this.deferredPwaPrompt) {
+      UI.toast('To install: open your browser menu and tap "Add to Home Screen".', 'info');
+      return;
+    }
+    this.deferredPwaPrompt.prompt();
+    await this.deferredPwaPrompt.userChoice;
+    this.deferredPwaPrompt = null;
+  },
+
+  goHome() {
+    this.toggleMobileMenu(false);
+    this.switchView('portal');
+    portal.navTo('home');
+  },
+
+  toggleMobileMenu(forceState) {
+    const menu = document.getElementById('mobile-nav-menu');
+    const btn = document.getElementById('mobile-menu-btn');
+    if (!menu) return;
+    const isHidden = menu.classList.contains('hidden');
+    const shouldOpen = typeof forceState === 'boolean' ? forceState : isHidden;
+    menu.classList.toggle('hidden', !shouldOpen);
+    if (btn) btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    if (window.lucide) lucide.createIcons({ root: menu });
   },
 
   async loadPatients() {
     try {
       this.patients = await API.getPatients();
-      if (!this.selectedPatientId && this.patients.length > 0) {
-        this.selectedPatientId = this.patients[0].id;
+      if (this.selectedPatientId && !this.patients.some(p => p.id === this.selectedPatientId)) {
+        this.selectedPatientId = null;
       }
     } catch (err) {
       console.error('Failed to load patients:', err);
@@ -50,58 +85,67 @@ const app = {
     const sel = document.getElementById('global-patient-select');
     if (!sel) return;
 
-    sel.innerHTML = this.patients.map(p => `
-      <option value="${p.id}" ${p.id === this.selectedPatientId ? 'selected' : ''}>
-        ${p.name} (${p.id}) — ${p.phone}
-      </option>
-    `).join('');
+    if (this.patients.length === 0) {
+      sel.innerHTML = `<option value="">No patients registered yet</option>`;
+      return;
+    }
+
+    sel.innerHTML = `<option value="" ${!this.selectedPatientId ? 'selected' : ''}>-- Select Patient --</option>` +
+      this.patients.map(p => `
+        <option value="${p.id}" ${p.id === this.selectedPatientId ? 'selected' : ''}>
+          ${p.name} (${p.id}) — ${p.phone}
+        </option>
+      `).join('');
   },
 
   async onPatientChange(patientId) {
-    this.selectedPatientId = patientId;
-    await odontogram.init(patientId);
-    await treatment.init(patientId);
-    this.renderBillingView();
+    this.selectedPatientId = patientId || null;
+    await odontogram.init(this.selectedPatientId);
+    await treatment.init(this.selectedPatientId);
+    if (this.currentDoctorTab === 'billing') {
+      await this.renderBillingView();
+    }
   },
 
-  // View Switcher (Doctor vs Portal vs Workflows)
+  // View Switcher (Doctor Console vs Patient Portal)
   switchView(viewName) {
-    this.currentView = viewName;
+    this.currentView = viewName === 'doctor' ? 'doctor' : 'portal';
 
-    // Toggle view containers
-    document.getElementById('view-doctor')?.classList.toggle('hidden', viewName !== 'doctor');
-    document.getElementById('view-portal')?.classList.toggle('hidden', viewName !== 'portal');
-    document.getElementById('view-workflows')?.classList.toggle('hidden', viewName !== 'workflows');
+    document.getElementById('view-doctor')?.classList.toggle('hidden', this.currentView !== 'doctor');
+    document.getElementById('view-portal')?.classList.toggle('hidden', this.currentView !== 'portal');
 
-    // Update navigation button active styles
     const btnDoc = document.getElementById('nav-btn-doctor');
     const btnPor = document.getElementById('nav-btn-portal');
-    const btnWf = document.getElementById('nav-btn-workflows');
-
     if (btnDoc) {
-      btnDoc.className = `px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-1.5 ${viewName === 'doctor' ? 'bg-white text-maroon-900 shadow-md' : 'text-rose-200 hover:text-white'}`;
+      btnDoc.className = `px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-1.5 ${this.currentView === 'doctor' ? 'bg-white text-maroon-900 shadow-md' : 'text-rose-200 hover:text-white'}`;
     }
     if (btnPor) {
-      btnPor.className = `px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-1.5 ${viewName === 'portal' ? 'bg-white text-maroon-900 shadow-md' : 'text-rose-200 hover:text-white'}`;
-    }
-    if (btnWf) {
-      btnWf.className = `hidden md:flex px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all items-center space-x-1.5 ${viewName === 'workflows' ? 'bg-white text-amber-900 shadow-md' : 'text-rose-200 hover:text-white'}`;
+      btnPor.className = `px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-1.5 ${this.currentView === 'portal' ? 'bg-white text-maroon-900 shadow-md' : 'text-rose-200 hover:text-white'}`;
     }
 
-    if (viewName === 'portal') {
+    const patBottom = document.getElementById('patient-bottom-nav');
+    const docBottom = document.getElementById('doctor-bottom-nav');
+
+    if (this.currentView === 'portal') {
+      if (patBottom) patBottom.classList.remove('hidden');
+      if (docBottom) docBottom.classList.add('hidden');
       portal.render();
-    } else if (viewName === 'workflows') {
-      this.renderWorkflowsTour();
+    } else {
+      if (patBottom) patBottom.classList.add('hidden');
+      doctor.render();
+      if (doctor.authenticated) {
+        this.switchDoctorTab(this.currentDoctorTab || 'home');
+      }
     }
 
     if (window.lucide) lucide.createIcons();
   },
 
   // Switch Doctor Console Subtab
-  switchDoctorTab(tabName) {
+  async switchDoctorTab(tabName) {
     this.currentDoctorTab = tabName;
 
-    const tabs = ['chart', 'treatment', 'followups', 'billing', 'equipment', 'faqs', 'patients'];
+    const tabs = ['home', 'patients', 'appointments', 'billing', 'chart', 'treatment', 'followups', 'reports', 'settings', 'equipment', 'faqs'];
     tabs.forEach(t => {
       const panel = document.getElementById(`panel-${t}`);
       const btn = document.getElementById(`doc-tab-${t}`);
@@ -109,20 +153,38 @@ const app = {
       if (panel) panel.classList.toggle('hidden', t !== tabName);
       if (btn) {
         if (t === tabName) {
-          btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 bg-maroon-700 text-white shadow-md';
+          btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 bg-maroon-700 text-white shadow-md whitespace-nowrap';
         } else {
-          btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center space-x-2 bg-stone-100 text-stone-700 hover:bg-stone-200';
+          btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 bg-stone-100 text-stone-700 hover:bg-stone-200 whitespace-nowrap';
         }
       }
     });
 
-    if (tabName === 'chart') odontogram.render();
-    else if (tabName === 'treatment') treatment.render();
-    else if (tabName === 'followups') followups.render();
-    else if (tabName === 'billing') this.renderBillingView();
+    // Update Doctor Mobile Bottom Navigation active indicator
+    const bottomBtns = document.querySelectorAll('#doctor-bottom-nav [data-dnav]');
+    const moreTabs = ['chart', 'treatment', 'reports', 'followups', 'settings', 'equipment', 'faqs'];
+    bottomBtns.forEach(b => {
+      const target = b.getAttribute('data-dnav');
+      const isActive = target === tabName || (target === 'more' && moreTabs.includes(tabName));
+      b.className = `flex flex-col items-center justify-center py-2 px-1 text-[11px] font-bold transition-colors ${isActive ? 'text-white bg-maroon-800/80' : 'text-rose-200/80 hover:text-white'}`;
+    });
+
+    if (tabName === 'home') await doctor.renderHome();
+    else if (tabName === 'patients') {
+      doctor.activeProfilePatientId = null;
+      doctor.renderPatientsView();
+    } else if (tabName === 'appointments') await doctor.renderAppointments();
+    else if (tabName === 'billing') await this.renderBillingView();
+    else if (tabName === 'chart') {
+      await odontogram.init(this.selectedPatientId);
+    } else if (tabName === 'treatment') {
+      await treatment.init(this.selectedPatientId);
+    } else if (tabName === 'followups') {
+      await followups.init();
+    } else if (tabName === 'reports') await doctor.renderReports();
+    else if (tabName === 'settings') await doctor.renderSettings();
     else if (tabName === 'equipment') this.renderEquipmentView();
     else if (tabName === 'faqs') this.renderFaqsView();
-    else if (tabName === 'patients') this.renderPatientsView();
 
     if (window.lucide) lucide.createIcons();
   },
@@ -508,62 +570,95 @@ const app = {
   },
 
   // ---------------------------------------------------------------------------
-  // BILLING & PAYMENTS VIEW (Doctor View - Separate from Estimates)
+  // BILLING & PAYMENTS VIEW (Doctor Mobile & Desktop Ledger)
   // ---------------------------------------------------------------------------
   async renderBillingView() {
     const container = document.getElementById('billing-container');
     if (!container) return;
 
     try {
-      this.invoices = await API.getInvoices(this.selectedPatientId);
-      this.payments = await API.getPayments(this.selectedPatientId);
+      this.invoices = await API.getInvoices();
+      this.payments = await API.getPayments();
     } catch (e) {
       console.error(e);
     }
 
-    const patient = this.getPatient(this.selectedPatientId);
+    const totalOutstanding = this.invoices.reduce((sum, inv) => sum + (parseFloat(inv.balance) || 0), 0);
+    const totalCollected = this.payments.reduce((sum, pay) => sum + (parseFloat(pay.amount) || 0), 0);
 
     container.innerHTML = `
-      <div class="space-y-6">
+      <div class="space-y-4 sm:space-y-6">
         
-        <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <h2 class="text-xl font-bold text-stone-900">Clinic Billing & Payment Ledger</h2>
-            <p class="text-xs text-stone-500 mt-1">
-              Actual accounting ledger entries for ${patient ? patient.name : 'Patient'} • Kept strictly separate from Treatment Estimates
-            </p>
+        <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-black text-stone-900">Clinic Billing, Invoices & Payments</h2>
+              <p class="text-xs text-stone-500 mt-0.5">
+                Create patient invoices, record Cash/UPI/Razorpay settlements, and share official PDFs.
+              </p>
+            </div>
+            <div class="grid grid-cols-2 sm:flex items-center gap-2">
+              <button type="button" onclick="app.openNewInvoiceModal()" 
+                      class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-maroon-800 text-white hover:bg-maroon-900 shadow-sm">
+                + Create Invoice
+              </button>
+              <button type="button" onclick="app.openRecordPaymentModal()" 
+                      class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-sage-700 text-white hover:bg-sage-800 shadow-sm">
+                + Record Payment
+              </button>
+            </div>
           </div>
-          <div class="flex items-center space-x-2">
-            <button onclick="app.openNewInvoiceModal()" 
-                    class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-stone-700 hover:bg-stone-50 border border-stone-200">
-              + Generate Invoice
-            </button>
-            <button onclick="app.openRecordPaymentModal()" 
-                    class="px-4 py-2 rounded-xl text-xs font-bold bg-sage-700 text-white hover:bg-sage-800 shadow-sm">
-              + Record Payment
-            </button>
+
+          <!-- Billing Summary Strip -->
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200">
+              <span class="text-emerald-800 font-bold uppercase text-[10px] block">Total Collections</span>
+              <span class="text-lg font-black font-mono text-emerald-900">₹${totalCollected.toLocaleString()}</span>
+            </div>
+            <div class="p-3 bg-rose-50 rounded-2xl border border-rose-200">
+              <span class="text-rose-800 font-bold uppercase text-[10px] block">Outstanding Balance</span>
+              <span class="text-lg font-black font-mono text-rose-900">₹${totalOutstanding.toLocaleString()}</span>
+            </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           
           <!-- Invoices Section -->
-          <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs space-y-4">
-            <h3 class="text-sm font-bold text-stone-900 uppercase tracking-wider text-xs">Issued Invoices</h3>
+          <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-xs space-y-3">
+            <h3 class="text-xs font-black text-stone-900 uppercase tracking-wider">Issued Invoices (${this.invoices.length})</h3>
             ${this.invoices.length === 0 ? `
-              <p class="text-xs text-stone-400 italic">No invoices issued for this patient.</p>
+              <p class="text-xs text-stone-400 italic py-4 text-center bg-stone-50 rounded-2xl">No invoices issued yet.</p>
             ` : `
               <div class="space-y-3">
                 ${this.invoices.map(inv => `
-                  <div class="p-4 bg-stone-50 rounded-2xl border border-stone-200 text-xs space-y-2">
-                    <div class="flex justify-between items-center">
-                      <span class="font-bold text-stone-800">${inv.invoiceNumber}</span>
-                      <span class="px-2 py-0.5 rounded font-bold text-[10px] ${inv.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${inv.status}</span>
+                  <div class="p-4 bg-stone-50 rounded-2xl border border-stone-200 text-xs space-y-2.5">
+                    <div class="flex justify-between items-start gap-2">
+                      <div>
+                        <span class="font-black text-stone-900">${inv.invoiceNumber}</span>
+                        <div class="text-[11px] font-bold text-maroon-800">${inv.patientName || inv.patientId}</div>
+                        <div class="text-[10px] text-stone-400">Issued: ${inv.issueDate}</div>
+                      </div>
+                      <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px] ${inv.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${inv.status}</span>
                     </div>
-                    <div class="text-stone-600 font-medium">${inv.items.map(i => i.description).join('; ')}</div>
-                    <div class="flex justify-between border-t border-stone-200 pt-1.5 font-mono">
-                      <span>Total: ₹${inv.totalAmount.toLocaleString()}</span>
-                      <span class="font-bold ${inv.balance === 0 ? 'text-emerald-700' : 'text-rose-700'}">Balance: ₹${inv.balance.toLocaleString()}</span>
+                    <div class="text-stone-700 font-medium">${(inv.items || []).map(i => i.description).join('; ')}</div>
+                    <div class="flex justify-between border-t border-stone-200 pt-2 font-mono text-[11px]">
+                      <span>Total: ₹${(inv.totalAmount || 0).toLocaleString()}</span>
+                      <span>Paid: ₹${(inv.amountPaid || 0).toLocaleString()}</span>
+                      <span class="font-bold ${inv.balance === 0 ? 'text-emerald-700' : 'text-rose-700'}">Due: ₹${(inv.balance || 0).toLocaleString()}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                      <button type="button" onclick="app.downloadInvoice('${inv.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-stone-300 font-bold text-stone-800 hover:bg-stone-100">
+                        Download PDF
+                      </button>
+                      <button type="button" onclick="app.shareInvoiceWhatsApp('${inv.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">
+                        WhatsApp
+                      </button>
+                      ${inv.balance > 0 ? `
+                        <button type="button" onclick="app.openRecordPaymentModal('${inv.id}', ${inv.balance}, '${inv.patientId}')" class="px-3 py-1.5 rounded-lg bg-maroon-800 text-white font-bold">
+                          Record Pay
+                        </button>
+                      ` : ''}
                     </div>
                   </div>
                 `).join('')}
@@ -571,27 +666,30 @@ const app = {
             `}
           </div>
 
-          <!-- Payments Section -->
-          <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs space-y-4">
-            <h3 class="text-sm font-bold text-stone-900 uppercase tracking-wider text-xs">Recorded Payments & Receipts</h3>
+          <!-- Payments & Razorpay Transactions Section -->
+          <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-xs space-y-3">
+            <h3 class="text-xs font-black text-stone-900 uppercase tracking-wider">Payments & Razorpay Transactions (${this.payments.length})</h3>
             ${this.payments.length === 0 ? `
-              <p class="text-xs text-stone-400 italic">No payments recorded yet.</p>
+              <p class="text-xs text-stone-400 italic py-4 text-center bg-stone-50 rounded-2xl">No payments recorded yet.</p>
             ` : `
               <div class="space-y-3">
                 ${this.payments.map(pay => `
                   <div class="p-4 bg-stone-50 rounded-2xl border border-stone-200 text-xs space-y-2">
-                    <div class="flex justify-between items-center">
-                      <span class="font-bold text-stone-800">${pay.receiptNumber}</span>
+                    <div class="flex justify-between items-start gap-2">
+                      <div>
+                        <span class="font-black text-stone-900">${pay.receiptNumber}</span>
+                        <div class="text-[11px] font-bold text-maroon-800">${pay.patientName || pay.patientId}</div>
+                      </div>
                       <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-stone-200 text-stone-700">${pay.paymentMethod}</span>
                     </div>
-                    <div class="flex justify-between">
-                      <span class="text-stone-500">${pay.notes}</span>
-                      <span class="font-bold font-mono text-emerald-800 text-sm">₹${pay.amount.toLocaleString()}</span>
+                    <div class="flex justify-between items-center">
+                      <span class="text-stone-500">${pay.notes || 'Payment settlement'}</span>
+                      <span class="font-bold font-mono text-emerald-800 text-sm">₹${(pay.amount || 0).toLocaleString()}</span>
                     </div>
-                    <div class="flex justify-between items-center text-[10px] text-stone-400 border-t border-stone-200 pt-1">
-                      <span>Ref: ${pay.referenceNumber}</span>
-                      <button onclick="portal.downloadReceipt('${pay.id}')" class="text-sage-700 font-bold hover:underline">
-                        Print Receipt
+                    <div class="flex justify-between items-center text-[10px] text-stone-500 border-t border-stone-200 pt-2">
+                      <span class="font-mono truncate max-w-[180px]">Ref: ${pay.referenceNumber}</span>
+                      <button type="button" onclick="app.downloadPaymentReceipt('${pay.id}')" class="text-maroon-800 font-bold hover:underline !min-h-0">
+                        Download Receipt
                       </button>
                     </div>
                   </div>
@@ -604,38 +702,168 @@ const app = {
 
       </div>
     `;
+    if (window.lucide) lucide.createIcons({ root: container });
   },
 
-  openRecordPaymentModal() {
-    const patient = this.getPatient(this.selectedPatientId);
-    if (!patient) return;
+  downloadInvoice(invoiceId) {
+    const inv = (this.invoices || []).find(i => i.id === invoiceId);
+    if (!inv) return;
+    const patient = this.getPatient(inv.patientId) || { id: inv.patientId, name: inv.patientName || 'Patient', phone: '' };
+    pdfGen.generateInvoicePdf(patient, inv);
+  },
+
+  shareInvoiceWhatsApp(invoiceId) {
+    const inv = (this.invoices || []).find(i => i.id === invoiceId);
+    if (!inv) return;
+    const patient = this.getPatient(inv.patientId);
+    const cleanPhone = (patient?.phone || '').replace(/\D/g, '');
+    const msg = encodeURIComponent(
+      `Hello ${inv.patientName || 'Patient'}, Jaya Dental Clinic has issued invoice ${inv.invoiceNumber} for ₹${inv.totalAmount.toLocaleString()} (Balance Due: ₹${inv.balance.toLocaleString()}). You can view or pay online via Razorpay in your Patient Portal.`
+    );
+    window.open(`https://api.whatsapp.com/send?phone=${cleanPhone}&text=${msg}`, '_blank');
+  },
+
+  downloadPaymentReceipt(paymentId) {
+    const pay = (this.payments || []).find(p => p.id === paymentId);
+    if (!pay) return;
+    const patient = this.getPatient(pay.patientId) || { id: pay.patientId, name: pay.patientName || 'Patient', phone: '' };
+    pdfGen.generatePaymentReceipt(patient, pay);
+  },
+
+  openNewInvoiceModal(prefillPatientId = '') {
+    const patients = this.patients || [];
+    if (patients.length === 0) {
+      UI.toast('Please register a patient first', 'warning');
+      this.openNewPatientModal();
+      return;
+    }
+
+    const selectedPat = prefillPatientId || this.selectedPatientId || patients[0].id;
+    const modalHtml = `
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Select Patient *</label>
+          <select id="inv-patient-id" class="w-full p-2.5 rounded-xl border border-stone-300 bg-white font-semibold">
+            ${patients.map(p => `<option value="${p.id}" ${p.id === selectedPat ? 'selected' : ''}>${p.name} (${p.phone})</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Treatment / Charge Description *</label>
+          <input type="text" id="inv-desc" required placeholder="e.g. Consultation & Scaling / Ceramic Crown" class="w-full p-2.5 rounded-xl border border-stone-300 font-semibold">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Tooth #</label>
+            <input type="text" id="inv-tooth" value="General" class="w-full p-2.5 rounded-xl border border-stone-300">
+          </div>
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Amount (₹) *</label>
+            <input type="number" id="inv-price" value="1500" min="1" required class="w-full p-2.5 rounded-xl border border-stone-300 font-mono font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Discount (₹)</label>
+            <input type="number" id="inv-discount" value="0" min="0" class="w-full p-2.5 rounded-xl border border-stone-300 font-mono">
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Invoice Notes</label>
+          <input type="text" id="inv-notes" placeholder="Optional clinical remarks" class="w-full p-2.5 rounded-xl border border-stone-300">
+        </div>
+      </div>
+    `;
+
+    UI.modal({
+      title: 'Create Patient Invoice',
+      bodyHtml: modalHtml,
+      confirmText: 'Issue Invoice',
+      onConfirm: async () => {
+        const patientId = document.getElementById('inv-patient-id').value;
+        const description = document.getElementById('inv-desc').value.trim();
+        const toothNumber = document.getElementById('inv-tooth').value.trim() || 'General';
+        const unitPrice = parseFloat(document.getElementById('inv-price').value) || 0;
+        const discount = parseFloat(document.getElementById('inv-discount').value) || 0;
+        const notes = document.getElementById('inv-notes').value.trim();
+
+        if (!description || unitPrice <= 0) {
+          UI.toast('Please enter treatment description and valid amount', 'warning');
+          return true;
+        }
+
+        try {
+          const res = await API.createInvoice({
+            patientId,
+            items: [{ description, toothNumber, quantity: 1, unitPrice }],
+            discount,
+            notes,
+            sharedWithPatient: true
+          });
+          UI.toast(`Invoice ${res.invoice.invoiceNumber} created and shared to portal!`, 'success');
+          await app.renderBillingView();
+          if (typeof doctor !== 'undefined' && doctor.authenticated) {
+            await doctor.refreshAllData();
+            if (doctor.activeProfilePatientId) {
+              doctor.renderPatientProfile(document.getElementById('patients-container'), doctor.activeProfilePatientId);
+            }
+          }
+        } catch (err) {
+          UI.toast('Failed to create invoice', 'error');
+        }
+      }
+    });
+  },
+
+  openRecordPaymentModal(prefillInvoiceId = '', prefillAmount = 1500, prefillPatientId = '') {
+    const patients = this.patients || [];
+    if (patients.length === 0) {
+      UI.toast('Register a patient first', 'warning');
+      return;
+    }
+
+    const patId = prefillPatientId || this.selectedPatientId || patients[0].id;
+    const unpaidInvoices = (this.invoices || []).filter(i => i.balance > 0);
 
     const modalHtml = `
       <div class="space-y-3 text-xs">
         <div>
-          <label class="block font-bold text-stone-600 mb-1">Patient:</label>
-          <div class="p-2.5 bg-stone-50 rounded-xl font-bold text-stone-800">${patient.name} (${patient.id})</div>
+          <label class="block font-bold text-stone-600 mb-1">Patient *</label>
+          <select id="modal-pay-patient" class="w-full p-2.5 rounded-xl border border-stone-200 bg-white font-semibold">
+            ${patients.map(p => `<option value="${p.id}" ${p.id === patId ? 'selected' : ''}>${p.name} (${p.phone})</option>`).join('')}
+          </select>
+        </div>
+        ${unpaidInvoices.length > 0 ? `
+          <div>
+            <label class="block font-bold text-stone-600 mb-1">Link to Invoice (Optional):</label>
+            <select id="modal-pay-invoice" onchange="const opt=this.options[this.selectedIndex]; const bal=opt.getAttribute('data-bal'); if(bal) document.getElementById('modal-pay-amt').value=bal;"
+                    class="w-full p-2.5 rounded-xl border border-stone-200 bg-white font-semibold">
+              <option value="">General Payment Settlement</option>
+              ${unpaidInvoices.map(i => `
+                <option value="${i.id}" data-bal="${i.balance}" ${i.id === prefillInvoiceId ? 'selected' : ''}>
+                  ${i.invoiceNumber} — ${i.patientName} (Due: ₹${i.balance.toLocaleString()})
+                </option>
+              `).join('')}
+            </select>
+          </div>
+        ` : `<input type="hidden" id="modal-pay-invoice" value="${prefillInvoiceId}">`}
+        <div>
+          <label class="block font-bold text-stone-600 mb-1">Payment Amount (₹) *</label>
+          <input type="number" id="modal-pay-amt" value="${prefillAmount || 1500}" class="w-full p-2.5 rounded-xl border border-stone-200 font-mono text-base font-bold">
         </div>
         <div>
-          <label class="block font-bold text-stone-600 mb-1">Payment Amount (₹):</label>
-          <input type="number" id="modal-pay-amt" value="5000" class="w-full p-2.5 rounded-xl border border-stone-200 font-mono text-base font-bold">
-        </div>
-        <div>
-          <label class="block font-bold text-stone-600 mb-1">Payment Method:</label>
+          <label class="block font-bold text-stone-600 mb-1">Payment Method *</label>
           <select id="modal-pay-method" class="w-full p-2.5 rounded-xl border border-stone-200 bg-stone-50 font-semibold">
+            <option value="Cash">Cash</option>
             <option value="UPI">UPI (Google Pay / PhonePe / Paytm)</option>
+            <option value="Razorpay">Razorpay Online</option>
             <option value="Credit Card">Credit Card</option>
             <option value="Debit Card">Debit Card</option>
-            <option value="Cash">Cash</option>
-            <option value="Net Banking">Net Banking</option>
           </select>
         </div>
         <div>
           <label class="block font-bold text-stone-600 mb-1">Transaction Reference / UTR:</label>
-          <input type="text" id="modal-pay-ref" placeholder="e.g. UPI/8839201928" class="w-full p-2.5 rounded-xl border border-stone-200 font-mono">
+          <input type="text" id="modal-pay-ref" placeholder="e.g. UPI/8839201928 or Cash Receipt" class="w-full p-2.5 rounded-xl border border-stone-200 font-mono">
         </div>
         <div>
-          <label class="block font-bold text-stone-600 mb-1">Notes / Procedure Settlement:</label>
+          <label class="block font-bold text-stone-600 mb-1">Notes:</label>
           <input type="text" id="modal-pay-notes" placeholder="Settlement for clinical procedure" class="w-full p-2.5 rounded-xl border border-stone-200">
         </div>
       </div>
@@ -646,6 +874,8 @@ const app = {
       bodyHtml: modalHtml,
       confirmText: 'Record Payment & Generate Receipt',
       onConfirm: async () => {
+        const patientId = document.getElementById('modal-pay-patient').value;
+        const invoiceId = document.getElementById('modal-pay-invoice')?.value || null;
         const amount = document.getElementById('modal-pay-amt').value;
         const paymentMethod = document.getElementById('modal-pay-method').value;
         const referenceNumber = document.getElementById('modal-pay-ref').value;
@@ -653,7 +883,8 @@ const app = {
 
         try {
           await API.recordPayment({
-            patientId: patient.id,
+            patientId,
+            invoiceId: invoiceId || null,
             amount,
             paymentMethod,
             referenceNumber,
@@ -661,6 +892,9 @@ const app = {
           });
           UI.toast('Payment recorded and official receipt generated', 'success');
           await app.renderBillingView();
+          if (typeof doctor !== 'undefined' && doctor.authenticated) {
+            await doctor.refreshAllData();
+          }
         } catch (e) {
           UI.toast('Error recording payment', 'error');
         }
@@ -669,107 +903,47 @@ const app = {
   },
 
   // ---------------------------------------------------------------------------
-  // PATIENT DIRECTORY VIEW
+  // PATIENT DIRECTORY VIEW (Delegated to Mobile-First doctor.js)
   // ---------------------------------------------------------------------------
   renderPatientsView() {
-    const container = document.getElementById('patients-container');
-    if (!container) return;
-
-    container.innerHTML = `
-      <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-base font-bold text-stone-900">Patient Directory & Clinical Files</h3>
-            <p class="text-xs text-stone-500">Comprehensive patient records, medical history alerts, and portal account statuses.</p>
-          </div>
-          <button onclick="app.openNewPatientModal()" 
-                  class="px-4 py-2 rounded-xl text-xs font-bold bg-sage-700 text-white hover:bg-sage-800 shadow-xs">
-            + Register New Patient
-          </button>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr class="border-b border-stone-200 text-stone-400 font-bold uppercase tracking-wider bg-stone-50/50">
-                <th class="py-2.5 px-3">Patient ID</th>
-                <th class="py-2.5 px-3">Name</th>
-                <th class="py-2.5 px-3">Contact</th>
-                <th class="py-2.5 px-3">Medical Alerts</th>
-                <th class="py-2.5 px-3">Dental Chart</th>
-                <th class="py-2.5 px-3">Next Visit</th>
-                <th class="py-2.5 px-3 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-stone-100">
-              ${this.patients.map(p => `
-                <tr class="hover:bg-stone-50/70">
-                  <td class="py-3 px-3 font-mono font-bold text-sage-900">${p.id}</td>
-                  <td class="py-3 px-3">
-                    <div class="font-bold text-stone-900">${p.name}</div>
-                    <div class="text-[10px] text-stone-400">${p.age || '—'} yrs • ${p.gender}</div>
-                  </td>
-                  <td class="py-3 px-3">
-                    <div class="font-medium text-stone-800">${p.phone}</div>
-                    <div class="text-[10px] text-stone-400">${p.email || '—'}</div>
-                  </td>
-                  <td class="py-3 px-3">
-                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${p.medicalAlerts?.includes('allergy') || p.medicalAlerts?.includes('Diabetes') ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-600'}">
-                      ${p.medicalAlerts || 'None'}
-                    </span>
-                  </td>
-                  <td class="py-3 px-3">
-                    ${p.hasChart ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Chart V${p.chartVersion} Active</span>` : '<span class="text-stone-400">No chart</span>'}
-                  </td>
-                  <td class="py-3 px-3 text-stone-600 font-medium">${p.nextAppointment || 'None'}</td>
-                  <td class="py-3 px-3 text-center">
-                    <button onclick="app.selectPatientAndTab('${p.id}', 'chart')" 
-                            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sage-50 text-sage-800 hover:bg-sage-100 border border-sage-200">
-                      Open Chart
-                    </button>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
+    if (typeof doctor !== 'undefined') {
+      doctor.renderPatientsView();
+    }
   },
 
-  selectPatientAndTab(patientId, tab) {
+  async selectPatientAndTab(patientId, tab) {
     this.selectedPatientId = patientId;
     this.populateGlobalPatientSelect();
-    this.onPatientChange(patientId);
-    this.switchDoctorTab(tab);
+    await this.onPatientChange(patientId);
+    await this.switchDoctorTab(tab);
   },
 
-  // Workflow A: Register New Patient Modal
+  // Register New Patient Modal (Responsive Mobile Grid)
   openNewPatientModal() {
     const modalHtml = `
-      <div class="space-y-4 text-xs">
+      <div class="space-y-3.5 text-xs">
         <p class="text-stone-500">
-          Registering a new patient automatically provisions their secure patient portal access and dispatches a welcome invitation (Workflow A).
+          Registering a patient provisions their secure Patient Portal access with mobile number & default PIN (123456).
         </p>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-stone-600 mb-1">Full Name:</label>
-            <input type="text" id="reg-name" required placeholder="e.g. Sneha Reddy" class="w-full p-2.5 rounded-xl border border-stone-200 font-semibold">
+            <label class="block font-bold text-stone-600 mb-1">Full Name *</label>
+            <input type="text" id="reg-name" required placeholder="Patient full name" class="w-full p-2.5 rounded-xl border border-stone-200 font-semibold">
           </div>
           <div>
-            <label class="block font-bold text-stone-600 mb-1">Mobile Phone:</label>
-            <input type="text" id="reg-phone" required placeholder="+91 98765 21006" class="w-full p-2.5 rounded-xl border border-stone-200 font-semibold">
+            <label class="block font-bold text-stone-600 mb-1">Mobile Phone *</label>
+            <input type="tel" id="reg-phone" required placeholder="10-digit mobile number" class="w-full p-2.5 rounded-xl border border-stone-200 font-semibold">
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block font-bold text-stone-600 mb-1">Age:</label>
-            <input type="number" id="reg-age" value="29" class="w-full p-2.5 rounded-xl border border-stone-200">
+            <label class="block font-bold text-stone-600 mb-1">Age</label>
+            <input type="number" id="reg-age" value="30" class="w-full p-2.5 rounded-xl border border-stone-200">
           </div>
           <div>
-            <label class="block font-bold text-stone-600 mb-1">Gender:</label>
+            <label class="block font-bold text-stone-600 mb-1">Gender</label>
             <select id="reg-gender" class="w-full p-2.5 rounded-xl border border-stone-200 bg-stone-50 font-semibold">
               <option value="Female">Female</option>
               <option value="Male">Male</option>
@@ -777,40 +951,40 @@ const app = {
             </select>
           </div>
           <div>
-            <label class="block font-bold text-stone-600 mb-1">Blood Group:</label>
+            <label class="block font-bold text-stone-600 mb-1">Blood Group</label>
             <input type="text" id="reg-blood" value="O+" class="w-full p-2.5 rounded-xl border border-stone-200">
           </div>
         </div>
 
         <div>
-          <label class="block font-bold text-stone-600 mb-1">Email Address:</label>
-          <input type="email" id="reg-email" placeholder="sneha.r@example.com" class="w-full p-2.5 rounded-xl border border-stone-200">
+          <label class="block font-bold text-stone-600 mb-1">Email Address</label>
+          <input type="email" id="reg-email" placeholder="patient@example.com" class="w-full p-2.5 rounded-xl border border-stone-200">
         </div>
 
         <div>
-          <label class="block font-bold text-stone-600 mb-1">Medical Alerts / Allergies:</label>
-          <input type="text" id="reg-alerts" placeholder="e.g. Latex allergy, asthma, hypertension..." class="w-full p-2.5 rounded-xl border border-stone-200">
-        </div>
-
-        <div class="p-3 bg-mint-50 rounded-2xl border border-mint-200 text-[11px] text-mint-900 flex items-center space-x-2">
-          <i data-lucide="shield-check" class="w-4 h-4 text-mint-700 shrink-0"></i>
-          <span>Communication consent verified. Welcome notice with portal PIN (123456) will be dispatched.</span>
+          <label class="block font-bold text-stone-600 mb-1">Medical Alerts / Allergies</label>
+          <input type="text" id="reg-alerts" placeholder="e.g. Drug allergy, diabetes, none..." class="w-full p-2.5 rounded-xl border border-stone-200">
         </div>
       </div>
     `;
 
     UI.modal({
-      title: 'Workflow A: Register New Patient',
+      title: 'Register New Patient',
       bodyHtml: modalHtml,
-      confirmText: 'Register Patient & Provision Portal',
+      confirmText: 'Register Patient',
       onConfirm: async () => {
-        const name = document.getElementById('reg-name').value;
-        const phone = document.getElementById('reg-phone').value;
-        const email = document.getElementById('reg-email').value;
+        const name = document.getElementById('reg-name').value.trim();
+        const phone = document.getElementById('reg-phone').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
         const age = document.getElementById('reg-age').value;
         const gender = document.getElementById('reg-gender').value;
         const bloodGroup = document.getElementById('reg-blood').value;
         const medicalAlerts = document.getElementById('reg-alerts').value;
+
+        if (!name || !phone) {
+          UI.toast('Name and phone number are required', 'warning');
+          return true;
+        }
 
         try {
           const res = await API.createPatient({
@@ -823,155 +997,18 @@ const app = {
             medicalAlerts
           });
 
-          UI.toast(`Patient ${res.patient.name} (${res.patient.id}) registered! Portal invitation sent.`, 'success');
+          UI.toast(`Patient ${res.patient.name} (${res.patient.id}) registered!`, 'success');
           await app.loadPatients();
           app.populateGlobalPatientSelect();
-          app.selectPatientAndTab(res.patient.id, 'chart');
+          if (typeof doctor !== 'undefined' && doctor.authenticated) {
+            await doctor.refreshAllData();
+          }
+          app.selectPatientAndTab(res.patient.id, app.currentDoctorTab === 'home' ? 'patients' : app.currentDoctorTab);
         } catch (e) {
           UI.toast(e.message || 'Registration failed', 'error');
         }
       }
     });
-  },
-
-  // ---------------------------------------------------------------------------
-  // MODULE 5: INTERCONNECTED WORKFLOWS (A, B, C, D, E)
-  // ---------------------------------------------------------------------------
-  renderWorkflowsTour() {
-    const container = document.getElementById('workflows-container');
-    if (!container) return;
-
-    container.innerHTML = `
-      <div class="space-y-6">
-        
-        <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm space-y-2">
-          <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
-              <i data-lucide="git-merge" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <h2 class="text-xl font-bold text-stone-900">Module 5: Interconnected Clinical Workflows</h2>
-              <p class="text-xs text-stone-500">
-                End-to-end integration across Patient Portal, Digital Odontogram, Treatment Planning, and Follow-up Automation.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Workflows Interactive Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
-          <!-- Workflow A Card -->
-          <div class="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-900">
-                Workflow A: New Patient Journey
-              </span>
-              <span class="text-xs font-mono text-stone-400">Registration ➔ Portal</span>
-            </div>
-            <p class="text-xs text-stone-600 leading-relaxed">
-              Online appointment booking ➔ Patient demographic registration ➔ Automatic patient portal invitation & PIN provisioning ➔ Instant appointment confirmation.
-            </p>
-            <div class="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-[11px] text-stone-500">
-              <strong>Connected Modules:</strong> Module 1 (Patient Portal) & Patient Master DB.
-            </div>
-            <button onclick="app.openNewPatientModal()" 
-                    class="w-full py-2.5 rounded-xl text-xs font-bold bg-sage-50 text-sage-800 hover:bg-sage-100 border border-sage-200 flex items-center justify-center space-x-1.5">
-              <span>Execute Workflow A Demo</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-
-          <!-- Workflow B Card -->
-          <div class="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-900">
-                Workflow B: Dental Examination
-              </span>
-              <span class="text-xs font-mono text-stone-400">Chart ➔ Estimate</span>
-            </div>
-            <p class="text-xs text-stone-600 leading-relaxed">
-              Doctor selects patient ➔ Opens Interactive Digital Dental Chart ➔ Diagnoses tooth & surfaces on iPad ➔ Adds recommended treatment ➔ Generates formal treatment plan.
-            </p>
-            <div class="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-[11px] text-stone-500">
-              <strong>Connected Modules:</strong> Module 2 (Digital Odontogram) & Module 3 (Treatment Planning).
-            </div>
-            <button onclick="app.switchView('doctor'); app.switchDoctorTab('chart'); odontogram.selectTooth('16');" 
-                    class="w-full py-2.5 rounded-xl text-xs font-bold bg-sage-50 text-sage-800 hover:bg-sage-100 border border-sage-200 flex items-center justify-center space-x-1.5">
-              <span>Execute Workflow B Demo</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-
-          <!-- Workflow C Card -->
-          <div class="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">
-                Workflow C: Treatment Acceptance
-              </span>
-              <span class="text-xs font-mono text-stone-400">Portal ➔ Doctor Alert</span>
-            </div>
-            <p class="text-xs text-stone-600 leading-relaxed">
-              Patient logs into secure portal ➔ Views itemized estimate ➔ Accepts or declines proposal ➔ Doctor dashboard reflects decision in real-time ➔ Appointment scheduled.
-            </p>
-            <div class="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-[11px] text-stone-500">
-              <strong>Connected Modules:</strong> Module 1 (Patient Portal) & Module 3 (Treatment Planning).
-            </div>
-            <button onclick="app.switchView('portal'); portal.quickLogin('+91 98765 21001'); portal.setTab('estimates');" 
-                    class="w-full py-2.5 rounded-xl text-xs font-bold bg-sage-50 text-sage-800 hover:bg-sage-100 border border-sage-200 flex items-center justify-center space-x-1.5">
-              <span>Execute Workflow C Demo</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-
-          <!-- Workflow D Card -->
-          <div class="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900">
-                Workflow D: Treatment Completion
-              </span>
-              <span class="text-xs font-mono text-stone-400">Treatment ➔ Receipt ➔ Recall</span>
-            </div>
-            <p class="text-xs text-stone-600 leading-relaxed">
-              Doctor marks procedure completed ➔ Dental chart updates to "Completed" ➔ Invoices generated ➔ Payment recorded with receipt ➔ Automated follow-up queued.
-            </p>
-            <div class="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-[11px] text-stone-500">
-              <strong>Connected Modules:</strong> Module 2 (Chart), Module 3 (Treatment), Billing, Module 4 (Follow-up).
-            </div>
-            <button onclick="app.switchView('doctor'); app.switchDoctorTab('treatment');" 
-                    class="w-full py-2.5 rounded-xl text-xs font-bold bg-sage-50 text-sage-800 hover:bg-sage-100 border border-sage-200 flex items-center justify-center space-x-1.5">
-              <span>Execute Workflow D Demo</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-
-          <!-- Workflow E Card -->
-          <div class="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs space-y-3 md:col-span-2">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-900">
-                Workflow E: Automated Clinical Follow-Up & Deduplication
-              </span>
-              <span class="text-xs font-mono text-stone-400">Doctor Approval ➔ Multi-Channel Dispatch</span>
-            </div>
-            <p class="text-xs text-stone-600 leading-relaxed">
-              Doctor approves follow-up date ➔ System queues reminder ➔ Evaluates provider credentials & patient communication consent ➔ Enforces 24-hour deduplication guard ➔ Dispatches WhatsApp/Email (Dentistrama@gmail.com) ➔ Logs audit trail.
-            </p>
-            <div class="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-[11px] text-stone-500">
-              <strong>Connected Modules:</strong> Module 4 (Follow-up Engine), Provider Relay, Notification Logs.
-            </div>
-            <button onclick="app.switchView('doctor'); app.switchDoctorTab('followups');" 
-                    class="w-full py-2.5 rounded-xl text-xs font-bold bg-sage-700 text-white hover:bg-sage-800 shadow-xs flex items-center justify-center space-x-1.5">
-              <span>Execute Workflow E Demo</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-
-        </div>
-
-      </div>
-    `;
-
-    if (window.lucide) lucide.createIcons();
   }
 };
 

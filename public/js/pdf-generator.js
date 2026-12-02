@@ -277,6 +277,86 @@ const pdfGen = {
     this.triggerPrint();
   },
 
+  // Generate Official Clinic Invoice PDF / Printable Document
+  generateInvoicePdf(patient, invoice) {
+    const area = document.getElementById('printable-area');
+    if (!area) return;
+
+    area.innerHTML = `
+      <div class="max-w-3xl mx-auto p-8 font-sans text-stone-900 bg-white">
+        <div class="flex items-start justify-between border-b-2 border-emerald-800 pb-6 mb-6">
+          <div class="space-y-1">
+            <h1 class="text-2xl font-black tracking-tight text-emerald-900 uppercase">Jaya Dental Clinic</h1>
+            <p class="text-sm font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS, MDS (Reg. No: 3929)</p>
+            <p class="text-xs text-stone-600">21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai 600033</p>
+            <p class="text-xs text-stone-600">Email: Dentistrama@gmail.com • Helpline: 9884065060</p>
+          </div>
+          <div class="text-right">
+            <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-900 font-bold text-xs uppercase rounded">
+              Tax Invoice
+            </span>
+            <div class="text-xs text-stone-600 mt-2">
+              <div>Invoice #: <strong>${invoice.invoiceNumber}</strong></div>
+              <div>Issue Date: <strong>${invoice.issueDate}</strong></div>
+              <div>Status: <strong>${invoice.status}</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 mb-6 text-xs grid grid-cols-2 gap-4">
+          <div>
+            <div class="text-stone-400 font-bold uppercase text-[10px]">Billed To:</div>
+            <div class="text-sm font-bold text-stone-900 mt-0.5">${patient?.name || invoice.patientName}</div>
+            <div class="text-stone-600">Patient ID: <strong>${patient?.id || invoice.patientId}</strong></div>
+          </div>
+          <div>
+            <div class="text-stone-400 font-bold uppercase text-[10px]">Contact:</div>
+            <div class="text-stone-700 mt-0.5">Phone: <strong>${patient?.phone || 'On file'}</strong></div>
+            <div class="text-stone-700">Address: <strong>${patient?.address || 'Chennai'}</strong></div>
+          </div>
+        </div>
+
+        <table class="w-full text-left text-xs border-collapse mb-6">
+          <thead>
+            <tr class="border-b-2 border-stone-300 bg-stone-100 text-stone-700 font-bold uppercase text-[10px]">
+              <th class="py-2.5 px-2">Tooth #</th>
+              <th class="py-2.5 px-2">Treatment Description</th>
+              <th class="py-2.5 px-2 text-center">Qty</th>
+              <th class="py-2.5 px-2 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-200">
+            ${(invoice.items || []).map(item => `
+              <tr>
+                <td class="py-3 px-2 font-bold">${item.toothNumber || 'General'}</td>
+                <td class="py-3 px-2 font-semibold">${item.description}</td>
+                <td class="py-3 px-2 text-center">${item.quantity || 1}</td>
+                <td class="py-3 px-2 text-right font-mono font-bold">₹${(item.amount || 0).toLocaleString()}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div class="flex justify-end mb-6 text-xs">
+          <div class="w-72 space-y-1.5 border-t border-stone-200 pt-3">
+            <div class="flex justify-between"><span>Total Billed:</span><span class="font-mono font-bold">₹${(invoice.totalAmount || 0).toLocaleString()}</span></div>
+            <div class="flex justify-between text-emerald-800"><span>Amount Paid:</span><span class="font-mono font-bold">₹${(invoice.amountPaid || 0).toLocaleString()}</span></div>
+            <div class="flex justify-between text-sm font-black border-t-2 border-stone-800 pt-2"><span>Balance Due:</span><span class="font-mono">₹${(invoice.balance || 0).toLocaleString()}</span></div>
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-8 text-xs text-right">
+          <div>
+            <div class="font-serif italic text-emerald-900 font-bold text-sm">Dr. K. Rama Lakshmi</div>
+            <div class="border-t border-stone-400 pt-1 text-[11px] text-stone-500">Authorised Signatory • Jaya Dental Clinic</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.triggerPrint();
+  },
+
   triggerPrint() {
     const area = document.getElementById('printable-area');
     if (!area) return;

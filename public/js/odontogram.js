@@ -5,8 +5,40 @@ const odontogram = {
   historyCharts: [],
   selectedTooth: null,
   dentitionFilter: 'Permanent', // 'Permanent' | 'Primary' | 'Mixed'
+  jawFilter: 'all', // 'all' | 'upper' | 'lower'
+  zoomLevel: 1, // 1 | 1.25 | 1.5
   compareMode: false,
   comparisonVersionId: null,
+
+  setJaw(jaw) {
+    this.jawFilter = jaw;
+    this.render();
+  },
+
+  setZoom(delta) {
+    const next = Math.min(1.5, Math.max(0.85, Number((this.zoomLevel + delta).toFixed(2))));
+    this.zoomLevel = next;
+    this.render();
+  },
+
+  quickSelectCondition(condName) {
+    const sel = document.getElementById('tooth-cond-select');
+    if (sel) {
+      sel.value = condName;
+      if (this.onConditionChange) this.onConditionChange(condName);
+    }
+    this.highlightQuickConditionChips(condName);
+  },
+
+  highlightQuickConditionChips(activeCond) {
+    document.querySelectorAll('[data-cond-chip]').forEach(btn => {
+      const c = btn.getAttribute('data-cond-chip');
+      const isSelected = c === activeCond;
+      btn.classList.toggle('ring-2', isSelected);
+      btn.classList.toggle('ring-maroon-700', isSelected);
+      btn.classList.toggle('font-black', isSelected);
+    });
+  },
 
   async init(patientId) {
     this.currentPatientId = patientId;
@@ -30,6 +62,10 @@ const odontogram = {
     }
   },
 
+  onConditionChange(condName) {
+    this.highlightQuickConditionChips(condName);
+  },
+
   render() {
     const container = document.getElementById('odontogram-container');
     if (!container) return;
@@ -37,131 +73,152 @@ const odontogram = {
     const patient = app.getPatient(this.currentPatientId);
     if (!patient) {
       container.innerHTML = `
-        <div class="bg-white rounded-3xl p-12 text-center border border-stone-200">
-          <p class="text-stone-500 font-medium">Please select a patient to view or update their dental chart.</p>
+        <div class="bg-white rounded-2xl sm:rounded-3xl p-8 sm:p-12 text-center border border-stone-200 space-y-3">
+          <p class="text-stone-600 text-xs sm:text-sm font-bold">Please register or select a patient to view or update their dental chart.</p>
+          <button type="button" onclick="app.openNewPatientModal()" class="px-4 py-2.5 rounded-xl bg-maroon-800 text-white text-xs font-bold">
+            + Register New Patient
+          </button>
         </div>
       `;
       return;
     }
 
+    const showUpper = this.jawFilter === 'all' || this.jawFilter === 'upper';
+    const showLower = this.jawFilter === 'all' || this.jawFilter === 'lower';
+    const zoomStyle = `transform: scale(${this.zoomLevel}); transform-origin: top center;`;
+
     container.innerHTML = `
-      <!-- CHART HEADER & CLINICAL TOOLBAR -->
-      <div class="bg-white rounded-3xl p-6 border border-stone-200/80 shadow-sm space-y-5">
+      <!-- CHART HEADER & MOBILE-FIRST TOOLBAR -->
+      <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-stone-200/80 shadow-sm space-y-4">
         
-        <div class="flex items-center justify-between flex-wrap gap-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <div class="flex items-center space-x-3">
-              <h2 class="text-xl font-bold text-stone-900">Interactive Digital Odontogram</h2>
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-sage-100 text-sage-800 border border-sage-200">
-                Chart Version: ${this.activeChart.version || 1}
+            <div class="flex items-center flex-wrap gap-2">
+              <h2 class="text-lg sm:text-xl font-black text-stone-900">Digital Odontogram</h2>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sage-100 text-sage-800 border border-sage-200">
+                v${this.activeChart.version || 1} • ${patient.name}
               </span>
             </div>
-            <p class="text-xs text-stone-500 mt-1">
-              FDI Two-Digit World Dental Federation Standard • iPad Touch Optimized • Multi-Surface Diagnostic Chart
+            <p class="text-xs text-stone-500 mt-0.5">
+              Tap any tooth for surface diagnosis, clinical condition & treatment planning.
             </p>
           </div>
 
-          <!-- Controls: Dentition Switcher, History Compare, Print Report -->
-          <div class="flex items-center space-x-2 flex-wrap gap-2">
-            
+          <!-- Controls: Jaw Switcher, Zoom, Dentition, Print -->
+          <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <!-- Upper / Lower Jaw Navigation -->
+            <div class="bg-maroon-50 p-1 rounded-xl flex items-center space-x-1 border border-maroon-200">
+              <button type="button" onclick="odontogram.setJaw('all')"
+                      class="px-2.5 py-1.5 rounded-lg ${this.jawFilter === 'all' ? 'bg-maroon-800 text-white shadow-xs' : 'text-maroon-900'}">
+                Both Jaws
+              </button>
+              <button type="button" onclick="odontogram.setJaw('upper')"
+                      class="px-2.5 py-1.5 rounded-lg ${this.jawFilter === 'upper' ? 'bg-maroon-800 text-white shadow-xs' : 'text-maroon-900'}">
+                Upper Jaw
+              </button>
+              <button type="button" onclick="odontogram.setJaw('lower')"
+                      class="px-2.5 py-1.5 rounded-lg ${this.jawFilter === 'lower' ? 'bg-maroon-800 text-white shadow-xs' : 'text-maroon-900'}">
+                Lower Jaw
+              </button>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="bg-stone-100 p-1 rounded-xl flex items-center space-x-1 border border-stone-200">
+              <button type="button" onclick="odontogram.setZoom(-0.15)" aria-label="Zoom out chart"
+                      class="px-2.5 py-1.5 rounded-lg bg-white text-stone-800 hover:bg-stone-50">
+                −
+              </button>
+              <span class="px-2 font-mono text-[11px] text-stone-700">${Math.round(this.zoomLevel * 100)}%</span>
+              <button type="button" onclick="odontogram.setZoom(0.15)" aria-label="Zoom in chart"
+                      class="px-2.5 py-1.5 rounded-lg bg-white text-stone-800 hover:bg-stone-50">
+                +
+              </button>
+            </div>
+
             <!-- Dentition Selector -->
-            <div class="bg-stone-100 p-1 rounded-xl flex items-center space-x-1 border border-stone-200 text-xs font-semibold">
-              <button onclick="odontogram.setDentition('Permanent')" 
-                      class="px-3 py-1.5 rounded-lg transition-all ${this.dentitionFilter === 'Permanent' ? 'bg-white text-sage-800 shadow-sm' : 'text-stone-600'}">
+            <div class="bg-stone-100 p-1 rounded-xl flex items-center space-x-1 border border-stone-200">
+              <button type="button" onclick="odontogram.setDentition('Permanent')" 
+                      class="px-2.5 py-1.5 rounded-lg ${this.dentitionFilter === 'Permanent' ? 'bg-white text-sage-800 shadow-xs' : 'text-stone-600'}">
                 Permanent (32)
               </button>
-              <button onclick="odontogram.setDentition('Primary')" 
-                      class="px-3 py-1.5 rounded-lg transition-all ${this.dentitionFilter === 'Primary' ? 'bg-white text-sage-800 shadow-sm' : 'text-stone-600'}">
+              <button type="button" onclick="odontogram.setDentition('Primary')" 
+                      class="px-2.5 py-1.5 rounded-lg ${this.dentitionFilter === 'Primary' ? 'bg-white text-sage-800 shadow-xs' : 'text-stone-600'}">
                 Primary (20)
               </button>
-              <button onclick="odontogram.setDentition('Mixed')" 
-                      class="px-3 py-1.5 rounded-lg transition-all ${this.dentitionFilter === 'Mixed' ? 'bg-white text-sage-800 shadow-sm' : 'text-stone-600'}">
-                Mixed (All)
+              <button type="button" onclick="odontogram.setDentition('Mixed')" 
+                      class="px-2.5 py-1.5 rounded-lg ${this.dentitionFilter === 'Mixed' ? 'bg-white text-sage-800 shadow-xs' : 'text-stone-600'}">
+                Mixed
               </button>
             </div>
 
-            <!-- Version History / Comparison Selector -->
-            <div class="flex items-center space-x-1.5">
-              <select onchange="odontogram.onSelectComparison(this.value)" 
-                      class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-stone-700">
-                <option value="">Compare History...</option>
-                ${this.historyCharts.map(c => `
-                  <option value="${c.id}">Version ${c.version} (${new Date(c.recordDate).toLocaleDateString()})</option>
-                `).join('')}
-              </select>
-            </div>
-
-            <!-- Printable / Download Dental Chart Report Button -->
-            <button onclick="odontogram.printReport()" 
-                    class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 flex items-center space-x-1.5 transition-colors">
+            <button type="button" onclick="odontogram.printReport()" 
+                    class="px-3 py-2 rounded-xl bg-stone-100 text-stone-700 hover:bg-stone-200 flex items-center space-x-1">
               <i data-lucide="printer" class="w-4 h-4"></i>
-              <span>Print Chart</span>
+              <span>Print</span>
             </button>
-
           </div>
         </div>
 
-        <!-- ACCESSIBILITY LEGEND & STATUS GUIDELINES -->
-        <!-- "Do not use colour alone to distinguish clinical conditions; include labels or symbols for accessibility." -->
-        <div class="bg-stone-50/70 p-4 rounded-2xl border border-stone-200/60 text-xs space-y-2">
-          <div class="flex items-center justify-between text-stone-600 font-semibold mb-1">
-            <span class="flex items-center space-x-1 text-sage-800">
-              <i data-lucide="info" class="w-3.5 h-3.5 text-sage-600"></i>
-              <span>Clinical Diagnostic Legend & Accessibility Symbols:</span>
-            </span>
-            <span class="text-stone-400">Tap any tooth to diagnose surfaces & prescribe procedures</span>
-          </div>
-          <div class="flex flex-wrap gap-2 items-center">
+        <!-- ACCESSIBILITY LEGEND -->
+        <div class="bg-stone-50/70 p-3 rounded-2xl border border-stone-200/60 text-xs space-y-2">
+          <div class="flex items-center space-x-1.5 mobile-scroll-x pb-1">
             ${Object.keys(UI.CONDITIONS).map(cond => UI.renderConditionBadge(cond)).join('')}
           </div>
-          <div class="flex items-center space-x-4 pt-1 text-[11px] text-stone-500 border-t border-stone-200/50">
-            <span class="font-medium">Lifecycle Stages:</span>
-            <span class="inline-flex items-center space-x-1">
-              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-              <span>Existing Condition</span>
-            </span>
-            <span class="inline-flex items-center space-x-1">
-              <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-              <span>Planned Procedure</span>
-            </span>
-            <span class="inline-flex items-center space-x-1">
-              <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
-              <span>Completed Procedure</span>
-            </span>
+          <div class="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-stone-500 border-t border-stone-200/50">
+            <span class="font-bold">Indicators:</span>
+            <span class="inline-flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Existing</span></span>
+            <span class="inline-flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span><span>Planned</span></span>
+            <span class="inline-flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-emerald-600"></span><span>Completed</span></span>
           </div>
         </div>
 
-        <!-- MAIN ODONTOGRAM JAW ARCHES (UPPER & LOWER) -->
-        <div class="space-y-6 pt-2">
+        <!-- MAIN ODONTOGRAM JAW ARCHES -->
+        <div class="space-y-5 overflow-x-auto pb-2" style="${this.zoomLevel !== 1 ? zoomStyle : ''}">
           
-          <!-- UPPER JAW ARCH -->
-          <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs space-y-3">
+          ${showUpper ? `
+          <!-- UPPER JAW (MAXILLA) -->
+          <div class="bg-white rounded-2xl p-3 sm:p-4 border border-stone-200 shadow-xs space-y-3">
             <div class="flex items-center justify-between border-b border-stone-100 pb-2">
               <div class="flex items-center space-x-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-sage-600"></span>
-                <span class="text-sm font-bold text-stone-800">Maxilla (Upper Jaw)</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-maroon-700"></span>
+                <span class="text-sm font-black text-stone-900">Upper Jaw (Maxilla)</span>
               </div>
-              <div class="text-xs font-semibold text-stone-400 flex space-x-8">
-                <span>◀ Patient Right (Q1 / Q5)</span>
-                <span>Patient Left (Q2 / Q6) ▶</span>
-              </div>
+              <span class="text-[11px] font-bold text-stone-400">Q1 Right • Q2 Left</span>
             </div>
 
-            <!-- Upper Arches -->
-            <div class="overflow-x-auto pb-2">
-              <!-- Upper Permanent (18 -> 11 | 21 -> 28) -->
+            <!-- Mobile Touch-Friendly 4-Column Quadrant Grid (< md) -->
+            <div class="md:hidden space-y-3">
               ${this.dentitionFilter !== 'Primary' ? `
-                <div class="flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-[720px] mb-3">
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-stone-400 mb-1.5">Upper Right (Q1)</div>
+                  <div class="grid grid-cols-4 gap-2">${this.renderJawTeeth(['18','17','16','15','14','13','12','11'], true)}</div>
+                </div>
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-stone-400 mb-1.5">Upper Left (Q2)</div>
+                  <div class="grid grid-cols-4 gap-2">${this.renderJawTeeth(['21','22','23','24','25','26','27','28'], true)}</div>
+                </div>
+              ` : ''}
+              ${this.dentitionFilter !== 'Permanent' ? `
+                <div class="bg-amber-50/50 p-2.5 rounded-xl space-y-2">
+                  <div class="text-[10px] font-bold uppercase text-amber-800">Upper Primary Arch (Q5 / Q6)</div>
+                  <div class="grid grid-cols-5 gap-1.5">${this.renderJawTeeth(['55','54','53','52','51'], true)}</div>
+                  <div class="grid grid-cols-5 gap-1.5">${this.renderJawTeeth(['61','62','63','64','65'], true)}</div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Desktop / Tablet Full Arch Row (>= md) -->
+            <div class="hidden md:block overflow-x-auto pb-1">
+              ${this.dentitionFilter !== 'Primary' ? `
+                <div class="flex items-center justify-center space-x-1.5 min-w-[720px] mb-3">
                   ${this.renderJawTeeth(['18','17','16','15','14','13','12','11'], true)}
                   <div class="w-px h-20 bg-stone-300 mx-2"></div>
                   ${this.renderJawTeeth(['21','22','23','24','25','26','27','28'], true)}
                 </div>
               ` : ''}
-
-              <!-- Upper Primary (55 -> 51 | 61 -> 65) -->
               ${this.dentitionFilter !== 'Permanent' ? `
-                <div class="flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-[720px] bg-amber-50/40 p-2 rounded-xl">
-                  <span class="text-[10px] font-bold text-amber-800 uppercase px-2">Primary Arch:</span>
+                <div class="flex items-center justify-center space-x-1.5 min-w-[720px] bg-amber-50/40 p-2 rounded-xl">
+                  <span class="text-[10px] font-bold text-amber-800 uppercase px-2">Primary:</span>
                   ${this.renderJawTeeth(['55','54','53','52','51'], true)}
                   <div class="w-px h-16 bg-amber-200 mx-2"></div>
                   ${this.renderJawTeeth(['61','62','63','64','65'], true)}
@@ -169,44 +226,52 @@ const odontogram = {
               ` : ''}
             </div>
           </div>
+          ` : ''}
 
-          <!-- MIDLINE OCCLUSAL PLANE SEPARATOR -->
-          <div class="relative flex py-1 items-center">
-            <div class="flex-grow border-t-2 border-dashed border-stone-200"></div>
-            <span class="flex-shrink mx-4 text-xs font-bold text-stone-400 uppercase tracking-widest bg-ivory-100 px-3">
-              Occlusal Plane / Midline
-            </span>
-            <div class="flex-grow border-t-2 border-dashed border-stone-200"></div>
-          </div>
-
-          <!-- LOWER JAW ARCH -->
-          <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs space-y-3">
+          ${showLower ? `
+          <!-- LOWER JAW (MANDIBLE) -->
+          <div class="bg-white rounded-2xl p-3 sm:p-4 border border-stone-200 shadow-xs space-y-3">
             <div class="flex items-center justify-between border-b border-stone-100 pb-2">
               <div class="flex items-center space-x-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-sage-600"></span>
-                <span class="text-sm font-bold text-stone-800">Mandible (Lower Jaw)</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-maroon-700"></span>
+                <span class="text-sm font-black text-stone-900">Lower Jaw (Mandible)</span>
               </div>
-              <div class="text-xs font-semibold text-stone-400 flex space-x-8">
-                <span>◀ Patient Right (Q4 / Q8)</span>
-                <span>Patient Left (Q3 / Q7) ▶</span>
-              </div>
+              <span class="text-[11px] font-bold text-stone-400">Q4 Right • Q3 Left</span>
             </div>
 
-            <!-- Lower Arches -->
-            <div class="overflow-x-auto pb-2">
-              <!-- Lower Primary (85 -> 81 | 71 -> 75) -->
+            <!-- Mobile Touch-Friendly 4-Column Quadrant Grid (< md) -->
+            <div class="md:hidden space-y-3">
               ${this.dentitionFilter !== 'Permanent' ? `
-                <div class="flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-[720px] bg-amber-50/40 p-2 rounded-xl mb-3">
-                  <span class="text-[10px] font-bold text-amber-800 uppercase px-2">Primary Arch:</span>
+                <div class="bg-amber-50/50 p-2.5 rounded-xl space-y-2">
+                  <div class="text-[10px] font-bold uppercase text-amber-800">Lower Primary Arch (Q8 / Q7)</div>
+                  <div class="grid grid-cols-5 gap-1.5">${this.renderJawTeeth(['85','84','83','82','81'], false)}</div>
+                  <div class="grid grid-cols-5 gap-1.5">${this.renderJawTeeth(['71','72','73','74','75'], false)}</div>
+                </div>
+              ` : ''}
+              ${this.dentitionFilter !== 'Primary' ? `
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-stone-400 mb-1.5">Lower Right (Q4)</div>
+                  <div class="grid grid-cols-4 gap-2">${this.renderJawTeeth(['48','47','46','45','44','43','42','41'], false)}</div>
+                </div>
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-stone-400 mb-1.5">Lower Left (Q3)</div>
+                  <div class="grid grid-cols-4 gap-2">${this.renderJawTeeth(['31','32','33','34','35','36','37','38'], false)}</div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Desktop / Tablet Full Arch Row (>= md) -->
+            <div class="hidden md:block overflow-x-auto pb-1">
+              ${this.dentitionFilter !== 'Permanent' ? `
+                <div class="flex items-center justify-center space-x-1.5 min-w-[720px] bg-amber-50/40 p-2 rounded-xl mb-3">
+                  <span class="text-[10px] font-bold text-amber-800 uppercase px-2">Primary:</span>
                   ${this.renderJawTeeth(['85','84','83','82','81'], false)}
                   <div class="w-px h-16 bg-amber-200 mx-2"></div>
                   ${this.renderJawTeeth(['71','72','73','74','75'], false)}
                 </div>
               ` : ''}
-
-              <!-- Lower Permanent (48 -> 41 | 31 -> 38) -->
               ${this.dentitionFilter !== 'Primary' ? `
-                <div class="flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-[720px]">
+                <div class="flex items-center justify-center space-x-1.5 min-w-[720px]">
                   ${this.renderJawTeeth(['48','47','46','45','44','43','42','41'], false)}
                   <div class="w-px h-20 bg-stone-300 mx-2"></div>
                   ${this.renderJawTeeth(['31','32','33','34','35','36','37','38'], false)}
@@ -214,20 +279,21 @@ const odontogram = {
               ` : ''}
             </div>
           </div>
+          ` : ''}
 
         </div>
 
         <!-- DOCTOR GENERAL EXAMINATION NOTES -->
-        <div class="pt-4 border-t border-stone-200">
+        <div class="pt-3 border-t border-stone-200">
           <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-            Doctor Clinical Notes & Full-Mouth Diagnostic Assessment:
+            Doctor Clinical Notes:
           </label>
           <textarea id="chart-general-notes" rows="2" 
-                    placeholder="Enter clinical notes, soft tissue remarks, plaque score, or bite observations..."
-                    class="w-full text-sm rounded-xl border border-stone-200 p-3 focus:ring-2 focus:ring-sage-500">${this.activeChart.doctorNotes || ''}</textarea>
+                    placeholder="Enter clinical notes, soft tissue remarks, or bite observations..."
+                    class="w-full text-sm rounded-xl border border-stone-200 p-3 focus:ring-2 focus:ring-maroon-700">${this.activeChart.doctorNotes || ''}</textarea>
           <div class="flex justify-end mt-2">
-            <button onclick="odontogram.saveChartNotes()" 
-                    class="px-4 py-2 rounded-xl text-xs font-bold bg-sage-700 text-white hover:bg-sage-800 transition-colors shadow-sm">
+            <button type="button" onclick="odontogram.saveChartNotes()" 
+                    class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-sage-700 text-white hover:bg-sage-800 transition-colors shadow-sm">
               Save Examination Notes
             </button>
           </div>
@@ -389,10 +455,23 @@ const odontogram = {
         <div class="space-y-4">
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-              Clinical Condition:
+              Quick Condition Tap:
             </label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mb-2.5 text-[11px]">
+              ${Object.keys(UI.CONDITIONS).map(cond => {
+                const m = UI.CONDITIONS[cond];
+                const isSel = cond === currentCondition;
+                return `
+                  <button type="button" data-cond-chip="${cond}" onclick="odontogram.quickSelectCondition('${cond}')"
+                          class="px-2 py-2 rounded-xl border text-left flex items-center space-x-1.5 ${m.class} ${isSel ? 'ring-2 ring-maroon-700 font-black' : 'font-semibold'}">
+                    <span class="font-mono">${m.symbol}</span>
+                    <span class="truncate">${cond}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
             <select id="tooth-cond-select" onchange="odontogram.onConditionChange(this.value)"
-                    class="w-full text-sm font-semibold rounded-xl border border-stone-200 p-2.5 bg-stone-50 focus:ring-2 focus:ring-sage-500">
+                    class="w-full text-sm font-semibold rounded-xl border border-stone-200 p-2.5 bg-stone-50 focus:ring-2 focus:ring-maroon-700">
               ${Object.keys(UI.CONDITIONS).map(cond => `
                 <option value="${cond}" ${cond === currentCondition ? 'selected' : ''}>
                   ${UI.CONDITIONS[cond].symbol} [${UI.CONDITIONS[cond].code}] ${cond}

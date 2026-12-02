@@ -8,15 +8,65 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
 
-const DATA_DIR = path.join(__dirname, 'data');
+// Never cache confidential patient/clinic API responses in browser HTTP cache
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
+
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: '1h',
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('sw.js') || filePath.endsWith('index.html')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
+
+const BUNDLED_DATA_DIR = path.join(__dirname, 'data');
+function resolveDataDir() {
+  if (process.env.VERCEL || process.env.NOW_REGION) {
+    const tmpDir = '/tmp/jdc-data';
+    if (!fs.existsSync(tmpDir)) {
+      fs.mkdirSync(tmpDir, { recursive: true });
+    }
+    try {
+      const files = fs.readdirSync(BUNDLED_DATA_DIR);
+      files.forEach(f => {
+        const dest = path.join(tmpDir, f);
+        if (!fs.existsSync(dest)) {
+          fs.copyFileSync(path.join(BUNDLED_DATA_DIR, f), dest);
+        }
+      });
+    } catch (err) {
+      console.warn('Bootstrap tmp data warning:', err.message);
+    }
+    return tmpDir;
+  }
+  return BUNDLED_DATA_DIR;
+}
+const DATA_DIR = resolveDataDir();
+
+// Helper to normalize phone digits for reliable matching across formats (+91 / spaces)
+function normalizePhone(val) {
+  const digits = String(val || '').replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
 
 // Helper to read JSON file safely
 function readData(filename) {
   const filePath = path.join(DATA_DIR, filename);
   try {
     if (!fs.existsSync(filePath)) {
+      const bundled = path.join(BUNDLED_DATA_DIR, filename);
+      if (fs.existsSync(bundled)) {
+        const raw = fs.readFileSync(bundled, 'utf8');
+        fs.writeFileSync(filePath, raw, 'utf8');
+        return JSON.parse(raw || '[]');
+      }
       fs.writeFileSync(filePath, '[]', 'utf8');
       return [];
     }
@@ -31,13 +81,16 @@ function readData(filename) {
 // Helper to write JSON file safely (atomic write)
 function writeData(filename, data) {
   const filePath = path.join(DATA_DIR, filename);
-  const tempPath = `${filePath}.tmp`;
+  const tempPath = `${filePath}.${Date.now()}.tmp`;
   try {
     fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf8');
     fs.renameSync(tempPath, filePath);
     return true;
   } catch (err) {
     console.error(`Error writing ${filename}:`, err);
+    try {
+      if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
+    } catch (_) {}
     return false;
   }
 }
@@ -67,52 +120,211 @@ app.put('/api/settings', (req, res) => {
 // MODULE 1: SECURE PATIENT PORTAL APIS
 // ---------------------------------------------------------------------------
 
-// Patient Login (by phone or email + 6-digit pin/password, or OTP demo)
+function sanitizePatientForPortal(patient) {
+  return {
+    id: patient.id,
+    name: patient.name,
+    phone: patient.phone,
+    email: patient.email || '',
+    dob: patient.dob || '',
+    age: patient.age || 0,
+    gender: patient.gender || 'Other',
+    bloodGroup: patient.bloodGroup || '',
+    address: patient.address || '',
+    emergencyContactName: patient.emergencyContactName || '',
+    emergencyContactPhone: patient.emergencyContactPhone || '',
+    medicalAlerts: patient.medicalAlerts || 'None recorded',
+    communicationConsent: patient.communicationConsent !== false,
+    portalOptOut: !!patient.portalOptOut
+  };
+}
+
+// Patient Login (by phone or email + PIN/password)
 app.post('/api/portal/auth/login', (req, res) => {
-  const { identifier, pin } = req.body; // identifier can be phone or email
+  const { identifier, pin } = req.body;
   if (!identifier) {
     return res.status(400).json({ error: 'Please provide mobile number or email.' });
   }
 
   const cleanIdent = identifier.trim().toLowerCase();
+  const identDigits = normalizePhone(cleanIdent);
   const patients = readData('patients.json');
 
-  const patient = patients.find(p => 
-    p.phone.replace(/\s+/g, '').includes(cleanIdent.replace(/\s+/g, '')) ||
-    (p.email && p.email.toLowerCase() === cleanIdent)
-  );
+  const patient = patients.find(p => {
+    const pDigits = normalizePhone(p.phone);
+    const phoneMatch = identDigits.length >= 6 && pDigits && (pDigits === identDigits || pDigits.endsWith(identDigits));
+    const emailMatch = p.email && p.email.trim().toLowerCase() === cleanIdent;
+    return phoneMatch || emailMatch;
+  });
 
   if (!patient) {
-    return res.status(404).json({ error: 'No patient record found with this mobile number or email.' });
+    return res.status(404).json({ error: 'No patient account found with this mobile number or email. Please register first.' });
   }
 
-  // Pin verification (default demo PIN: '123456')
-  if (pin && patient.pin && pin !== patient.pin && pin !== '123456') {
-    return res.status(401).json({ error: 'Invalid security PIN. Default test PIN is 123456.' });
+  const expectedPin = patient.pin || '123456';
+  if (!pin || String(pin).trim() !== String(expectedPin)) {
+    return res.status(401).json({ error: 'Invalid password / security PIN.' });
   }
 
-  // Record login timestamp
   patient.lastLogin = new Date().toISOString();
   writeData('patients.json', patients);
 
-  // Return scoped safe patient object (strip internal admin metadata if any)
   res.json({
     success: true,
-    patient: {
-      id: patient.id,
-      name: patient.name,
-      phone: patient.phone,
-      email: patient.email,
-      age: patient.age,
-      gender: patient.gender,
-      bloodGroup: patient.bloodGroup,
-      address: patient.address,
-      emergencyContactName: patient.emergencyContactName,
-      emergencyContactPhone: patient.emergencyContactPhone,
-      medicalAlerts: patient.medicalAlerts,
-      communicationConsent: patient.communicationConsent,
-      portalOptOut: patient.portalOptOut
-    }
+    patient: sanitizePatientForPortal(patient)
+  });
+});
+
+// Patient Self-Registration
+app.post('/api/portal/auth/register', (req, res) => {
+  const { name, phone, email, age, gender, address, pin } = req.body;
+  if (!name || !phone) {
+    return res.status(400).json({ error: 'Full name and mobile number are required.' });
+  }
+
+  const cleanDigits = normalizePhone(phone);
+  if (cleanDigits.length < 10) {
+    return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
+  }
+
+  const patients = readData('patients.json');
+  const existing = patients.find(p => {
+    const pDigits = normalizePhone(p.phone);
+    const emailMatch = email && p.email && p.email.trim().toLowerCase() === email.trim().toLowerCase();
+    return (pDigits && pDigits === cleanDigits) || emailMatch;
+  });
+
+  if (existing) {
+    return res.status(409).json({ error: 'An account already exists with this mobile number or email. Please log in.' });
+  }
+
+  const nextNum = 1001 + patients.length;
+  const newPatient = {
+    id: `JDC-PAT-${nextNum}`,
+    name: name.trim(),
+    phone: phone.trim(),
+    email: email ? email.trim() : '',
+    dob: '',
+    age: parseInt(age, 10) || 0,
+    gender: gender || 'Other',
+    bloodGroup: '',
+    address: address ? address.trim() : '',
+    emergencyContactName: '',
+    emergencyContactPhone: '',
+    medicalAlerts: 'None recorded',
+    clinicalNotesList: [],
+    communicationConsent: true,
+    portalOptOut: false,
+    pin: (pin && String(pin).trim().length >= 4) ? String(pin).trim() : '123456',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    lastLogin: new Date().toISOString()
+  };
+
+  patients.push(newPatient);
+  writeData('patients.json', patients);
+
+  res.json({
+    success: true,
+    patient: sanitizePatientForPortal(newPatient)
+  });
+});
+
+// Patient Forgot Password / Reset PIN
+app.post('/api/portal/auth/forgot-password', (req, res) => {
+  const { identifier, action, otp, newPin } = req.body;
+  if (!identifier) {
+    return res.status(400).json({ error: 'Please provide your registered mobile number or email.' });
+  }
+
+  const cleanIdent = identifier.trim().toLowerCase();
+  const identDigits = normalizePhone(cleanIdent);
+  const patients = readData('patients.json');
+  const index = patients.findIndex(p => {
+    const pDigits = normalizePhone(p.phone);
+    const phoneMatch = identDigits.length >= 6 && pDigits === identDigits;
+    const emailMatch = p.email && p.email.trim().toLowerCase() === cleanIdent;
+    return phoneMatch || emailMatch;
+  });
+
+  if (index === -1) {
+    return res.status(404).json({ error: 'No patient account found with that mobile number or email.' });
+  }
+
+  if (action === 'request_otp') {
+    const demoOtp = '782910';
+    patients[index].pendingResetOtp = demoOtp;
+    writeData('patients.json', patients);
+    return res.json({
+      success: true,
+      message: 'Verification OTP sent to your registered mobile number.',
+      demoOtpHint: demoOtp
+    });
+  }
+
+  if (!newPin || String(newPin).trim().length < 4) {
+    return res.status(400).json({ error: 'New PIN/password must be at least 4 characters.' });
+  }
+
+  if (otp && otp !== '782910' && otp !== patients[index].pendingResetOtp) {
+    return res.status(401).json({ error: 'Invalid verification OTP.' });
+  }
+
+  patients[index].pin = String(newPin).trim();
+  delete patients[index].pendingResetOtp;
+  patients[index].updatedAt = new Date().toISOString();
+  writeData('patients.json', patients);
+
+  res.json({ success: true, message: 'Password / PIN updated successfully. You can now sign in.' });
+});
+
+// Patient Change Password / PIN from Profile
+app.put('/api/portal/patient/:id/password', (req, res) => {
+  const { id } = req.params;
+  const { currentPin, newPin } = req.body;
+  const patients = readData('patients.json');
+  const index = patients.findIndex(p => p.id === id);
+
+  if (index === -1) {
+    return res.status(404).json({ error: 'Patient not found' });
+  }
+
+  const expectedPin = patients[index].pin || '123456';
+  if (!currentPin || String(currentPin).trim() !== String(expectedPin)) {
+    return res.status(401).json({ error: 'Current password / PIN is incorrect.' });
+  }
+
+  if (!newPin || String(newPin).trim().length < 4) {
+    return res.status(400).json({ error: 'New password / PIN must be at least 4 characters.' });
+  }
+
+  patients[index].pin = String(newPin).trim();
+  patients[index].updatedAt = new Date().toISOString();
+  writeData('patients.json', patients);
+
+  res.json({ success: true, message: 'Password / PIN changed successfully.' });
+});
+
+// Available Appointment Slots Check for a given Date
+app.get('/api/portal/appointments/slots', (req, res) => {
+  const { date } = req.query;
+  const morningSlots = ['09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '12:00 PM', '12:30 PM', '01:00 PM'];
+  const eveningSlots = ['04:30 PM', '05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM', '07:00 PM', '07:30 PM', '08:00 PM'];
+  const appointments = readData('appointments.json').filter(a =>
+    a.date === date && !['Cancelled', 'Rejected'].includes(a.status)
+  );
+  const bookedTimes = new Set(appointments.map(a => a.time));
+
+  const formatSlots = (list, session) => list.map(time => ({
+    time,
+    session,
+    available: !bookedTimes.has(time)
+  }));
+
+  res.json({
+    date,
+    morning: formatSlots(morningSlots, 'Morning'),
+    evening: formatSlots(eveningSlots, 'Evening')
   });
 });
 
@@ -127,14 +339,14 @@ app.get('/api/portal/dashboard/:patientId', (req, res) => {
   }
 
   const appointments = readData('appointments.json').filter(a => a.patientId === patientId);
-  const now = new Date();
+  const todayStr = new Date().toISOString().split('T')[0];
 
   const upcomingAppointments = appointments
-    .filter(a => new Date(a.date) >= new Date(now.toISOString().split('T')[0]) && a.status !== 'Cancelled')
+    .filter(a => a.date >= todayStr && !['Cancelled', 'Rejected', 'Completed', 'Absent'].includes(a.status))
     .sort((a, b) => new Date(a.date) - new Date(b.date));
 
   const previousAppointments = appointments
-    .filter(a => new Date(a.date) < new Date(now.toISOString().split('T')[0]) || a.status === 'Completed')
+    .filter(a => a.date < todayStr || ['Completed', 'Cancelled', 'Absent', 'Rejected'].includes(a.status))
     .sort((a, b) => new Date(b.date) - new Date(a.date));
 
   // Only treatment plans shared by the doctor
@@ -154,29 +366,21 @@ app.get('/api/portal/dashboard/:patientId', (req, res) => {
   const followUps = readData('follow_ups.json')
     .filter(fu => fu.patientId === patientId && fu.approvedByDoctor === true);
 
+  const outstandingBalance = invoices.reduce((sum, inv) => sum + (parseFloat(inv.balance) || 0), 0);
+  const totalPaid = payments.reduce((sum, pay) => sum + (parseFloat(pay.amount) || 0), 0);
+
   res.json({
-    patient: {
-      id: patient.id,
-      name: patient.name,
-      phone: patient.phone,
-      email: patient.email,
-      dob: patient.dob,
-      age: patient.age,
-      gender: patient.gender,
-      bloodGroup: patient.bloodGroup,
-      address: patient.address,
-      emergencyContactName: patient.emergencyContactName,
-      emergencyContactPhone: patient.emergencyContactPhone,
-      medicalAlerts: patient.medicalAlerts,
-      communicationConsent: patient.communicationConsent,
-      portalOptOut: patient.portalOptOut
-    },
+    patient: sanitizePatientForPortal(patient),
     upcomingAppointments,
     previousAppointments,
     treatmentPlans,
     invoices,
     payments,
-    followUps
+    followUps,
+    summary: {
+      outstandingBalance,
+      totalPaid
+    }
   });
 });
 
@@ -1131,23 +1335,121 @@ app.get('/api/notifications', (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// GENERAL CLINIC & PATIENT DIRECTORY APIS
+// GENERAL CLINIC, DOCTOR DASHBOARD & PATIENT DIRECTORY APIS
 // ---------------------------------------------------------------------------
+
+// Doctor Login
+app.post('/api/doctor/auth/login', (req, res) => {
+  const { pin } = req.body;
+  const settings = readData('settings.json');
+  const expectedPin = process.env.DOCTOR_PIN || settings?.doctorPin || '988406';
+
+  if (!pin || String(pin).trim() !== String(expectedPin)) {
+    return res.status(401).json({ error: 'Invalid Doctor Security PIN. Default clinic PIN is 988406.' });
+  }
+
+  res.json({
+    success: true,
+    doctor: {
+      name: settings?.clinic?.doctor || 'Dr. K. Rama Lakshmi',
+      qualifications: settings?.clinic?.qualifications || 'BDS, MDS',
+      role: 'Chief Dental Surgeon'
+    }
+  });
+});
+
+// Doctor Mobile & Desktop Dashboard KPIs
+app.get('/api/doctor/dashboard', (req, res) => {
+  const todayStr = new Date().toISOString().split('T')[0];
+  const patients = readData('patients.json');
+  const appointments = readData('appointments.json');
+  const invoices = readData('invoices.json');
+  const payments = readData('payments.json');
+  const followUps = readData('follow_ups.json');
+  const plans = readData('treatment_plans.json');
+
+  const todayAppointments = appointments
+    .filter(a => a.date === todayStr)
+    .map(a => {
+      const pat = patients.find(p => p.id === a.patientId);
+      return { ...a, patientPhone: a.patientPhone || pat?.phone || '' };
+    });
+
+  const newRequests = appointments.filter(a =>
+    ['Scheduled', 'Pending', 'Reschedule-Requested', 'Cancel-Requested'].includes(a.status)
+  );
+
+  const pendingAppointments = appointments.filter(a =>
+    !['Completed', 'Cancelled', 'Rejected', 'Absent'].includes(a.status)
+  );
+
+  const todayCollections = payments
+    .filter(p => p.paymentDate && p.paymentDate.startsWith(todayStr))
+    .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+
+  const totalCollections = payments
+    .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+
+  const outstandingPayments = invoices
+    .reduce((sum, inv) => sum + (parseFloat(inv.balance) || 0), 0);
+
+  const followUpsDue = followUps.filter(fu =>
+    fu.status !== 'Completed' && fu.status !== 'Cancelled' && fu.scheduledDate <= todayStr
+  );
+
+  // Payment breakdown by method for Reports
+  const paymentByMethod = {};
+  payments.forEach(p => {
+    const key = p.paymentMethod || 'Other';
+    paymentByMethod[key] = (paymentByMethod[key] || 0) + (parseFloat(p.amount) || 0);
+  });
+
+  res.json({
+    todayStr,
+    kpis: {
+      todaysAppointmentsCount: todayAppointments.length,
+      totalPatientsCount: patients.length,
+      newRequestsCount: newRequests.length,
+      pendingAppointmentsCount: pendingAppointments.length,
+      todayCollections,
+      totalCollections,
+      outstandingPayments,
+      followUpsDueCount: followUpsDue.length,
+      totalInvoices: invoices.length,
+      totalTreatmentPlans: plans.length
+    },
+    todayAppointments,
+    newRequests,
+    followUpsDue,
+    paymentByMethod
+  });
+});
+
 app.get('/api/patients', (req, res) => {
   const patients = readData('patients.json');
   const charts = readData('dental_charts.json');
   const appointments = readData('appointments.json');
+  const invoices = readData('invoices.json');
+  const todayStr = new Date().toISOString().split('T')[0];
 
   const enriched = patients.map(p => {
     const patientCharts = charts.filter(c => c.patientId === p.id);
     const lastChart = patientCharts.sort((a, b) => (b.version || 1) - (a.version || 1))[0];
     const patientApts = appointments.filter(a => a.patientId === p.id);
-    const nextApt = patientApts.find(a => new Date(a.date) >= new Date() && a.status !== 'Cancelled');
+    const nextApt = patientApts
+      .filter(a => a.date >= todayStr && !['Cancelled', 'Rejected', 'Absent', 'Completed'].includes(a.status))
+      .sort((a, b) => new Date(a.date) - new Date(b.date))[0];
+    const outstandingBalance = invoices
+      .filter(inv => inv.patientId === p.id)
+      .reduce((sum, inv) => sum + (parseFloat(inv.balance) || 0), 0);
+
     return {
       ...p,
       hasChart: !!lastChart,
       chartVersion: lastChart ? lastChart.version : 0,
-      nextAppointment: nextApt ? `${nextApt.date} (${nextApt.time})` : 'None scheduled'
+      nextAppointment: nextApt ? `${nextApt.date} (${nextApt.time})` : 'None scheduled',
+      outstandingBalance,
+      appointmentsCount: patientApts.length
     };
   });
 
@@ -1159,6 +1461,37 @@ app.get('/api/patients/:id', (req, res) => {
   const patient = patients.find(p => p.id === req.params.id);
   if (!patient) return res.status(404).json({ error: 'Patient not found' });
   res.json(patient);
+});
+
+// Add clinical note to a patient profile (Doctor Mobile/Desktop)
+app.post('/api/patients/:id/notes', (req, res) => {
+  const { id } = req.params;
+  const { note, category } = req.body;
+  if (!note || !note.trim()) {
+    return res.status(400).json({ error: 'Clinical note text is required.' });
+  }
+
+  const patients = readData('patients.json');
+  const index = patients.findIndex(p => p.id === id);
+  if (index === -1) return res.status(404).json({ error: 'Patient not found' });
+
+  if (!Array.isArray(patients[index].clinicalNotesList)) {
+    patients[index].clinicalNotesList = [];
+  }
+
+  const entry = {
+    id: generateId('NOTE'),
+    date: new Date().toISOString(),
+    category: category || 'General Clinical Note',
+    note: note.trim(),
+    author: 'Dr. K. Rama Lakshmi'
+  };
+
+  patients[index].clinicalNotesList.unshift(entry);
+  patients[index].updatedAt = new Date().toISOString();
+  writeData('patients.json', patients);
+
+  res.json({ success: true, note: entry, patient: patients[index] });
 });
 
 // Workflow A: New Patient Registration + Portal Invitation
@@ -1186,6 +1519,7 @@ app.post('/api/patients', (req, res) => {
     emergencyContactName: emergencyContactName || '',
     emergencyContactPhone: emergencyContactPhone || '',
     medicalAlerts: medicalAlerts || 'None recorded',
+    clinicalNotesList: [],
     communicationConsent: communicationConsent !== false,
     portalOptOut: false,
     pin: '123456',
@@ -1234,11 +1568,26 @@ app.put('/api/patients/:id', (req, res) => {
 
 // Appointments API
 app.get('/api/appointments', (req, res) => {
-  const { patientId } = req.query;
+  const { patientId, date } = req.query;
   let apts = readData('appointments.json');
+  const patients = readData('patients.json');
+
   if (patientId) {
     apts = apts.filter(a => a.patientId === patientId);
   }
+  if (date) {
+    apts = apts.filter(a => a.date === date);
+  }
+
+  apts = apts.map(a => {
+    const pat = patients.find(p => p.id === a.patientId);
+    return {
+      ...a,
+      patientPhone: a.patientPhone || pat?.phone || '',
+      patientEmail: a.patientEmail || pat?.email || ''
+    };
+  });
+
   apts.sort((a, b) => new Date(b.date) - new Date(a.date));
   res.json(apts);
 });
@@ -1254,6 +1603,8 @@ app.post('/api/appointments', (req, res) => {
     id: generateId('APT'),
     patientId: patient.id,
     patientName: patient.name,
+    patientPhone: patient.phone,
+    patientEmail: patient.email || '',
     doctor: 'Dr. K. Rama Lakshmi',
     date,
     time,
@@ -1280,7 +1631,7 @@ app.put('/api/appointments/:id', (req, res) => {
     return res.status(404).json({ error: 'Appointment not found' });
   }
 
-  apts[index] = { ...apts[index], ...req.body };
+  apts[index] = { ...apts[index], ...req.body, updatedAt: new Date().toISOString() };
   writeData('appointments.json', apts);
   res.json({ success: true, appointment: apts[index] });
 });
