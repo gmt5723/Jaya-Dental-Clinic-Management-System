@@ -214,7 +214,7 @@ async function runTests() {
 
     // 5. Doctor Auth, Dashboard KPIs, Notes & Appointment Status Actions
     await asyncTest('Doctor Mobile Console: Auth, live KPIs, clinical notes, and appointment management', async () => {
-      const docLogin = await makeRequest('POST', '/api/doctor/auth/login', { pin: '988406' });
+      const docLogin = await makeRequest('POST', '/api/doctor/auth/login', { pin: '405277' });
       assert.strictEqual(docLogin.status, 200);
       assert.strictEqual(docLogin.body.success, true);
 

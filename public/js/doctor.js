@@ -59,9 +59,6 @@ const doctor = {
                        placeholder="Enter clinic passcode"
                        class="w-full pl-10 pr-3 py-3 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-maroon-700 font-mono">
               </div>
-              <p class="text-[11px] text-stone-500 mt-1.5">
-                Default Clinic PIN: <strong class="font-mono text-maroon-900">988406</strong>
-              </p>
             </div>
 
             <button type="submit" id="btn-doctor-login"

@@ -1347,10 +1347,10 @@ app.get('/api/notifications', (req, res) => {
 app.post('/api/doctor/auth/login', (req, res) => {
   const { pin } = req.body;
   const settings = readData('settings.json');
-  const expectedPin = process.env.DOCTOR_PIN || settings?.doctorPin || '988406';
+  const expectedPin = process.env.DOCTOR_PIN || settings?.doctorPin || '405277';
 
   if (!pin || String(pin).trim() !== String(expectedPin)) {
-    return res.status(401).json({ error: 'Invalid Doctor Security PIN. Default clinic PIN is 988406.' });
+    return res.status(401).json({ error: 'Invalid Doctor Security PIN.' });
   }
 
   res.json({
