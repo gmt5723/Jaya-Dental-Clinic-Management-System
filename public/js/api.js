@@ -64,7 +64,17 @@ const API = {
   },
   recordPayment(data) { return this.request('/api/payments', { method: 'POST', body: data }); },
 
-  // Razorpay Payment Gateway
+  // Google Pay / UPI QR & Razorpay Payment Gateway
+  getUpiQr(amount = 0, note = '') {
+    const params = new URLSearchParams();
+    if (amount > 0) params.set('amount', amount);
+    if (note) params.set('note', note);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return this.request(`/api/payments/upi-qr${query}`);
+  },
+  confirmUpiPayment(data) {
+    return this.request('/api/payments/upi/confirm', { method: 'POST', body: data });
+  },
   createRazorpayOrder(data) {
     return this.request('/api/payments/razorpay/create-order', { method: 'POST', body: data });
   },

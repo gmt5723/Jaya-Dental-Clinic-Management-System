@@ -2,6 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const QRCode = require('qrcode');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -828,36 +830,196 @@ app.put('/api/treatment-plans/:id', (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// BILLING & PAYMENTS (SEPARATE FROM ESTIMATES) + RAZORPAY INTEGRATION
+// BILLING & PAYMENTS (SEPARATE FROM ESTIMATES) + GPAY UPI QR & RAZORPAY
 // ---------------------------------------------------------------------------
 
-// Razorpay: Create Payment Order
-app.post('/api/payments/razorpay/create-order', (req, res) => {
+// Dynamic Google Pay / UPI QR Code Generator (Dr. K. Rama Lakshmi — dentistrama-1@okicici)
+app.get('/api/payments/upi-qr', async (req, res) => {
+  try {
+    const settings = readData('settings.json');
+    const vpa = process.env.CLINIC_UPI_ID || settings?.providers?.upi?.vpa || 'dentistrama-1@okicici';
+    const payeeName = settings?.providers?.upi?.payeeName || 'Dr K Rama Lakshmi - Jaya Dental Clinic';
+    const amount = parseFloat(req.query.amount) || 0;
+    const note = (req.query.note || 'Jaya Dental Clinic Payment').toString().slice(0, 60);
+
+    const params = new URLSearchParams({
+      pa: vpa,
+      pn: payeeName,
+      cu: 'INR',
+      tn: note
+    });
+    if (amount > 0) {
+      params.set('am', amount.toFixed(2));
+    }
+
+    const upiUri = `upi://pay?${params.toString()}`;
+    const qrSvg = await QRCode.toString(upiUri, {
+      type: 'svg',
+      margin: 2,
+      width: 240,
+      color: { dark: '#2E050F', light: '#FFFFFF' }
+    });
+
+    res.json({
+      success: true,
+      vpa,
+      payeeName,
+      amount,
+      note,
+      upiUri,
+      qrSvg
+    });
+  } catch (err) {
+    console.error('UPI QR generation error:', err);
+    res.status(500).json({ error: 'Unable to generate UPI QR code.' });
+  }
+});
+
+// Direct Google Pay / UPI Payment Submission (Records UTR/Transaction ID & updates invoice)
+app.post('/api/payments/upi/confirm', (req, res) => {
+  const { invoiceId, patientId, amount, utrNumber, upiApp, notes } = req.body;
+  const settings = readData('settings.json');
+  const vpa = process.env.CLINIC_UPI_ID || settings?.providers?.upi?.vpa || 'dentistrama-1@okicici';
+
+  const patients = readData('patients.json');
+  const patient = patients.find(p => p.id === patientId);
+  if (!patient) return res.status(404).json({ error: 'Patient not found' });
+
+  const amt = parseFloat(amount) || 0;
+  if (amt <= 0) return res.status(400).json({ error: 'Valid payment amount is required.' });
+
+  const cleanUtr = String(utrNumber || '').trim();
+  if (cleanUtr.length < 6) {
+    return res.status(400).json({ error: 'Please enter a valid UPI Transaction ID / 12-digit UTR number.' });
+  }
+
+  const payments = readData('payments.json');
+  const newPayment = {
+    id: generateId('PAY'),
+    receiptNumber: `JDC-RCPT-${Date.now().toString().slice(-4)}`,
+    invoiceId: invoiceId || null,
+    patientId: patient.id,
+    patientName: patient.name,
+    paymentDate: new Date().toISOString(),
+    amount: amt,
+    paymentMethod: `${upiApp || 'Google Pay UPI'} (${vpa})`,
+    referenceNumber: cleanUtr,
+    upiVpa: vpa,
+    gateway: 'Direct UPI / Google Pay',
+    notes: notes || `Paid directly to ${vpa} (UTR: ${cleanUtr})`,
+    receivedBy: 'Dr. K. Rama Lakshmi',
+    status: 'Completed'
+  };
+
+  payments.push(newPayment);
+  writeData('payments.json', payments);
+
+  if (invoiceId) {
+    const invoices = readData('invoices.json');
+    const inv = invoices.find(i => i.id === invoiceId);
+    if (inv) {
+      inv.amountPaid = (inv.amountPaid || 0) + amt;
+      inv.balance = Math.max(0, inv.totalAmount - inv.amountPaid);
+      inv.status = inv.balance === 0 ? 'Paid' : 'Partially Paid';
+      writeData('invoices.json', invoices);
+    }
+  }
+
+  const notifs = readData('notification_logs.json');
+  notifs.push({
+    id: generateId('NOTIF'),
+    patientId: patient.id,
+    patientName: patient.name,
+    recipient: patient.phone,
+    channel: 'In-App',
+    type: 'UPI Payment Confirmation',
+    scheduledFor: new Date().toISOString(),
+    sentAt: new Date().toISOString(),
+    status: 'Delivered',
+    failureReason: null,
+    content: `UPI Payment of ₹${amt.toLocaleString()} to ${vpa} (UTR: ${cleanUtr}) recorded. Receipt ${newPayment.receiptNumber} generated.`,
+    providerResponse: `Direct UPI Confirmed: ${cleanUtr}`
+  });
+  writeData('notification_logs.json', notifs);
+
+  res.json({
+    success: true,
+    payment: newPayment,
+    message: 'Google Pay / UPI payment recorded and receipt generated'
+  });
+});
+
+// Razorpay: Create Payment Order (Supports LIVE Razorpay Orders API when env keys exist, plus Test Mode)
+app.post('/api/payments/razorpay/create-order', async (req, res) => {
   const { invoiceId, patientId, amount } = req.body;
   const settings = readData('settings.json');
   const razorpayConfig = settings.providers?.razorpay || {};
+  const vpa = process.env.CLINIC_UPI_ID || settings?.providers?.upi?.vpa || 'dentistrama-1@okicici';
 
   const amt = parseFloat(amount) || 0;
   if (amt <= 0) {
     return res.status(400).json({ error: 'Valid payment amount is required.' });
   }
 
-  // Generate Razorpay Order ID (standard format: order_XXXXXXXXXXXXXXXX)
-  const orderId = `order_${Date.now().toString(36)}${Math.random().toString(36).substring(2, 8)}`;
   const amountInPaise = Math.round(amt * 100);
+  const envKeyId = process.env.RAZORPAY_KEY_ID || '';
+  const envKeySecret = process.env.RAZORPAY_KEY_SECRET || '';
+  const isLiveApiEnabled = Boolean(envKeyId && envKeySecret && !envKeyId.includes('JayaDental9884065060'));
+
+  if (isLiveApiEnabled) {
+    try {
+      const authHeader = 'Basic ' + Buffer.from(`${envKeyId}:${envKeySecret}`).toString('base64');
+      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          'Authorization': authHeader,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          amount: amountInPaise,
+          currency: 'INR',
+          receipt: invoiceId || `jdc_${Date.now()}`,
+          notes: { patientId: patientId || '', clinicUpi: vpa }
+        })
+      });
+      const rzpOrder = await rzpRes.json();
+      if (!rzpRes.ok || !rzpOrder.id) {
+        return res.status(502).json({ error: rzpOrder.error?.description || 'Razorpay order creation failed.' });
+      }
+      return res.json({
+        success: true,
+        liveMode: true,
+        orderId: rzpOrder.id,
+        amount: rzpOrder.amount,
+        currency: rzpOrder.currency || 'INR',
+        keyId: envKeyId,
+        merchantName: razorpayConfig.merchantName || 'Jaya Dental Clinic',
+        themeColor: razorpayConfig.themeColor || '#800020',
+        upiVpa: vpa
+      });
+    } catch (err) {
+      console.error('Razorpay live order error:', err);
+      return res.status(502).json({ error: 'Unable to reach Razorpay API.' });
+    }
+  }
+
+  // Test/Demo Mode Order ID
+  const orderId = `order_${Date.now().toString(36)}${Math.random().toString(36).substring(2, 8)}`;
 
   res.json({
     success: true,
+    liveMode: false,
     orderId,
     amount: amountInPaise,
     currency: razorpayConfig.currency || 'INR',
-    keyId: razorpayConfig.keyId || 'rzp_test_JayaDental9884065060',
+    keyId: envKeyId || razorpayConfig.keyId || 'rzp_test_JayaDental9884065060',
     merchantName: razorpayConfig.merchantName || 'Jaya Dental Clinic',
-    themeColor: razorpayConfig.themeColor || '#800020'
+    themeColor: razorpayConfig.themeColor || '#800020',
+    upiVpa: vpa
   });
 });
 
-// Razorpay: Verify & Record Payment
+// Razorpay: Verify & Record Payment (Verifies HMAC-SHA256 signature when live secret is configured)
 app.post('/api/payments/razorpay/verify', (req, res) => {
   const { 
     invoiceId, 
@@ -876,6 +1038,20 @@ app.post('/api/payments/razorpay/verify', (req, res) => {
   const amt = parseFloat(amount) || 0;
   if (amt <= 0) return res.status(400).json({ error: 'Valid amount required' });
 
+  const envKeyId = process.env.RAZORPAY_KEY_ID || '';
+  const envKeySecret = process.env.RAZORPAY_KEY_SECRET || '';
+  const isLiveApiEnabled = Boolean(envKeyId && envKeySecret && !envKeyId.includes('JayaDental9884065060'));
+
+  if (isLiveApiEnabled) {
+    const expectedSig = crypto
+      .createHmac('sha256', envKeySecret)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+      .digest('hex');
+    if (!razorpay_signature || razorpay_signature !== expectedSig) {
+      return res.status(400).json({ error: 'Razorpay payment signature verification failed.' });
+    }
+  }
+
   const paymentId = razorpay_payment_id || `pay_${Date.now().toString(36)}${Math.random().toString(36).substring(2, 6)}`;
   const payments = readData('payments.json');
   
@@ -890,7 +1066,7 @@ app.post('/api/payments/razorpay/verify', (req, res) => {
     paymentMethod: paymentMethod || 'Razorpay (UPI / Card / NetBanking)',
     referenceNumber: paymentId,
     orderId: razorpay_order_id || null,
-    gateway: 'Razorpay Payment Gateway',
+    gateway: isLiveApiEnabled ? 'Razorpay Live Gateway' : 'Razorpay Payment Gateway',
     notes: `Settlement via Razorpay (${paymentId})`,
     receivedBy: 'Dr. K. Rama Lakshmi',
     status: 'Completed'

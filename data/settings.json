@@ -106,6 +106,12 @@
       "isConfigured": true,
       "mode": "Direct Click-to-Chat & Verified Gateway Integration"
     },
+    "upi": {
+      "providerName": "Google Pay / Direct UPI (ICICI)",
+      "vpa": "dentistrama-1@okicici",
+      "payeeName": "Dr K Rama Lakshmi - Jaya Dental Clinic",
+      "isConfigured": true
+    },
     "razorpay": {
       "providerName": "Razorpay Payment Gateway",
       "keyId": "rzp_test_JayaDental9884065060",
@@ -114,7 +120,7 @@
       "currency": "INR",
       "isConfigured": true,
       "themeColor": "#800020",
-      "acceptedMethods": ["UPI", "Credit/Debit Cards", "NetBanking", "Paytm / PhonePe / GPay", "EMI"]
+      "acceptedMethods": ["Google Pay UPI", "PhonePe / Paytm UPI", "Credit/Debit Cards", "NetBanking", "EMI"]
     }
   },
   "templates": {

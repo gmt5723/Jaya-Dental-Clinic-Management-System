@@ -323,6 +323,30 @@ async function runTests() {
       const patDash = await makeRequest('GET', `/api/portal/dashboard/${testPatient2Id}`);
       assert.strictEqual(patDash.body.summary.outstandingBalance, 0);
       assert.strictEqual(patDash.body.summary.totalPaid, 9000);
+
+      // Direct Google Pay UPI QR & UTR settlement check
+      const qrRes = await makeRequest('GET', '/api/payments/upi-qr?amount=2500&note=TestInvoice');
+      assert.strictEqual(qrRes.status, 200);
+      assert.strictEqual(qrRes.body.vpa, 'dentistrama-1@okicici');
+      assert.ok(qrRes.body.upiUri.includes('am=2500.00'));
+      assert.ok(qrRes.body.qrSvg.includes('<svg'));
+
+      const inv2Res = await makeRequest('POST', '/api/invoices', {
+        patientId: testPatientId,
+        items: [{ description: 'Laser Gum Care', toothNumber: 'General', quantity: 1, unitPrice: 2500 }],
+        discount: 0,
+        sharedWithPatient: true
+      });
+      const upiConfirm = await makeRequest('POST', '/api/payments/upi/confirm', {
+        invoiceId: inv2Res.body.invoice.id,
+        patientId: testPatientId,
+        amount: 2500,
+        utrNumber: '432198765432',
+        upiApp: 'Google Pay UPI'
+      });
+      assert.strictEqual(upiConfirm.status, 200);
+      assert.strictEqual(upiConfirm.body.payment.referenceNumber, '432198765432');
+      assert.strictEqual(upiConfirm.body.payment.upiVpa, 'dentistrama-1@okicici');
     });
 
     // 8. Follow-ups, 24h Deduplication & Opt-out Guard

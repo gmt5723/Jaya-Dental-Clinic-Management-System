@@ -1163,12 +1163,17 @@ const doctor = {
               <input type="text" id="set-hours" value="${clinic.workingHours || ''}" class="w-full p-2.5 rounded-xl border border-stone-300">
             </div>
             <div>
+              <label class="block font-bold text-stone-700 mb-1">Google Pay / Clinic UPI ID</label>
+              <input type="text" id="set-upi-vpa" value="${settings.providers?.upi?.vpa || 'dentistrama-1@okicici'}" class="w-full p-2.5 rounded-xl border border-stone-300 font-mono font-bold text-maroon-900">
+            </div>
+            <div>
               <label class="block font-bold text-stone-700 mb-1">Update Doctor Console Passcode (leave blank to keep current)</label>
               <input type="password" id="set-doctor-pin" placeholder="New 6-digit PIN" class="w-full p-2.5 rounded-xl border border-stone-300 font-mono">
             </div>
 
-            <div class="p-3 bg-maroon-50 rounded-2xl border border-maroon-200 text-[11px] text-maroon-900">
-              <strong>Razorpay Test Mode Key:</strong> <span class="font-mono">${settings.providers?.razorpay?.keyId || 'Configured'}</span>
+            <div class="p-3 bg-maroon-50 rounded-2xl border border-maroon-200 text-[11px] text-maroon-900 space-y-1">
+              <div><strong>Active Google Pay UPI:</strong> <span class="font-mono">${settings.providers?.upi?.vpa || 'dentistrama-1@okicici'}</span></div>
+              <div><strong>Razorpay Gateway:</strong> <span class="font-mono">${settings.providers?.razorpay?.keyId || 'Configured'}</span></div>
             </div>
 
             <button type="submit" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-maroon-800 hover:bg-maroon-900 text-white font-bold">
@@ -1188,6 +1193,13 @@ const doctor = {
       settings.clinic.phone = document.getElementById('set-phone').value.trim();
       settings.clinic.address = document.getElementById('set-address').value.trim();
       settings.clinic.workingHours = document.getElementById('set-hours').value.trim();
+
+      const upiVpa = document.getElementById('set-upi-vpa')?.value.trim();
+      if (upiVpa) {
+        settings.providers = settings.providers || {};
+        settings.providers.upi = settings.providers.upi || {};
+        settings.providers.upi.vpa = upiVpa;
+      }
 
       const newPin = document.getElementById('set-doctor-pin').value.trim();
       if (newPin && newPin.length >= 4) {

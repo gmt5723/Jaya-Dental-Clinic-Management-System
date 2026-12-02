@@ -1288,11 +1288,11 @@ const portal = {
         <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-base sm:text-lg font-black text-stone-900">Your Clinic Bills & Payments</h2>
-            <p class="text-stone-500">View itemized invoices, download PDFs, and pay securely online via Razorpay.</p>
+            <p class="text-stone-500">Pay directly via Google Pay UPI (<strong class="font-mono text-maroon-800">dentistrama-1@okicici</strong>) or Razorpay and download PDF receipts.</p>
           </div>
-          <span class="px-3 py-1.5 rounded-xl font-bold bg-maroon-50 text-maroon-800 border border-maroon-200 inline-flex items-center space-x-1.5 w-max">
-            <i data-lucide="shield-check" class="w-4 h-4 text-maroon-700"></i>
-            <span>Razorpay Test Checkout Ready</span>
+          <span class="px-3 py-1.5 rounded-xl font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center space-x-1.5 w-max">
+            <i data-lucide="qr-code" class="w-4 h-4 text-emerald-700"></i>
+            <span>GPay UPI & Razorpay Ready</span>
           </span>
         </div>
 
@@ -1443,69 +1443,205 @@ const portal = {
     `;
   },
 
-  // Mobile Razorpay Checkout Flow (Test Mode + UPI / Cards / NetBanking)
+  copyText(text, label = 'Copied') {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => UI.toast(`${label}: ${text}`, 'success')).catch(() => UI.toast(text, 'info'));
+    } else {
+      UI.toast(`${label}: ${text}`, 'info');
+    }
+  },
+
+  switchPayModalTab(tab) {
+    const upiPanel = document.getElementById('pay-panel-upi');
+    const rzpPanel = document.getElementById('pay-panel-rzp');
+    const upiBtn = document.getElementById('pay-tab-upi');
+    const rzpBtn = document.getElementById('pay-tab-rzp');
+    const modeInput = document.getElementById('active-pay-mode');
+    if (modeInput) modeInput.value = tab;
+
+    if (upiPanel) upiPanel.classList.toggle('hidden', tab !== 'upi');
+    if (rzpPanel) rzpPanel.classList.toggle('hidden', tab !== 'rzp');
+    if (upiBtn) upiBtn.className = `py-2.5 px-3 rounded-xl font-bold text-xs transition-all ${tab === 'upi' ? 'bg-white text-maroon-900 shadow-xs' : 'text-stone-600'}`;
+    if (rzpBtn) rzpBtn.className = `py-2.5 px-3 rounded-xl font-bold text-xs transition-all ${tab === 'rzp' ? 'bg-white text-maroon-900 shadow-xs' : 'text-stone-600'}`;
+  },
+
+  // Mobile Checkout Flow: Direct Google Pay UPI QR (dentistrama-1@okicici) + Razorpay Checkout
   async payWithRazorpay(invoiceId, amount) {
     if (!this.currentPatient) return;
     const patient = this.currentPatient;
+    const invObj = (this.dashboardData?.invoices || []).find(i => i.id === invoiceId);
+    const invLabel = invObj?.invoiceNumber || invoiceId || 'Dental Bill';
 
     try {
-      const order = await API.createRazorpayOrder({
-        invoiceId,
-        patientId: patient.id,
-        amount
-      });
+      const [qrData, order] = await Promise.all([
+        API.getUpiQr(amount, `Jaya Dental ${invLabel}`),
+        API.createRazorpayOrder({ invoiceId, patientId: patient.id, amount })
+      ]);
 
       const modalHtml = `
         <div class="space-y-4 text-xs">
+          <input type="hidden" id="active-pay-mode" value="upi">
+
+          <!-- Header -->
           <div class="p-4 rounded-2xl bg-gradient-to-r from-[#0C2340] to-[#800020] text-white flex items-center justify-between">
             <div>
-              <div class="font-black text-sm">Razorpay Mobile Checkout</div>
-              <p class="text-[11px] text-rose-100">Jaya Dental Clinic • Test Mode</p>
+              <div class="font-black text-sm">Jaya Dental Clinic Checkout</div>
+              <p class="text-[11px] text-rose-100">Dr. K. Rama Lakshmi • ${invLabel}</p>
             </div>
             <div class="text-right">
-              <span class="text-[10px] uppercase text-rose-200 block">Payable</span>
+              <span class="text-[10px] uppercase text-rose-200 block">Amount Due</span>
               <span class="text-lg font-black font-mono">₹${amount.toLocaleString()}</span>
             </div>
           </div>
 
-          <div class="space-y-2">
-            <label class="block font-bold text-stone-700">Choose Payment Method:</label>
-            <label class="flex items-center space-x-3 p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
-              <input type="radio" name="rzpMethod" value="Razorpay UPI (Google Pay / PhonePe / Paytm)" checked class="text-maroon-700">
-              <div class="flex-1">
-                <div class="font-bold text-stone-900">UPI Instant Pay</div>
-                <div class="text-[10px] text-stone-500">GPay, PhonePe, Paytm, BHIM</div>
-              </div>
-              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">UPI</span>
-            </label>
-            <label class="flex items-center space-x-3 p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
-              <input type="radio" name="rzpMethod" value="Razorpay Card (Visa / Mastercard / RuPay)" class="text-maroon-700">
-              <div class="flex-1">
-                <div class="font-bold text-stone-900">Credit / Debit Card</div>
-                <div class="text-[10px] text-stone-500">Visa, MasterCard, RuPay</div>
-              </div>
-            </label>
-            <label class="flex items-center space-x-3 p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
-              <input type="radio" name="rzpMethod" value="Razorpay Net Banking" class="text-maroon-700">
-              <div class="flex-1">
-                <div class="font-bold text-stone-900">Net Banking</div>
-                <div class="text-[10px] text-stone-500">HDFC, ICICI, SBI, Axis & more</div>
-              </div>
-            </label>
+          <!-- Switcher: Google Pay UPI QR vs Razorpay -->
+          <div class="grid grid-cols-2 p-1 bg-stone-100 rounded-xl gap-1">
+            <button type="button" id="pay-tab-upi" onclick="portal.switchPayModalTab('upi')"
+                    class="py-2.5 px-3 rounded-xl font-bold text-xs transition-all bg-white text-maroon-900 shadow-xs">
+              Google Pay / UPI QR
+            </button>
+            <button type="button" id="pay-tab-rzp" onclick="portal.switchPayModalTab('rzp')"
+                    class="py-2.5 px-3 rounded-xl font-bold text-xs transition-all text-stone-600">
+              Razorpay (${order.liveMode ? 'Live' : 'Cards/NetBanking'})
+            </button>
           </div>
 
-          <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 text-[11px] space-y-1">
-            <div class="flex justify-between"><span>Patient:</span><strong>${patient.name}</strong></div>
-            <div class="flex justify-between"><span>Order Ref:</span><span class="font-mono">${order.orderId}</span></div>
+          <!-- TAB 1: DIRECT GOOGLE PAY / UPI QR -->
+          <div id="pay-panel-upi" class="space-y-3">
+            <div class="p-4 bg-stone-50 rounded-2xl border border-stone-200 text-center space-y-2.5">
+              <div class="text-[11px] font-bold text-stone-700">Scan with Google Pay, PhonePe, Paytm, or BHIM</div>
+              <div class="inline-block p-2.5 bg-white rounded-2xl border border-maroon-200 shadow-xs mx-auto">
+                ${qrData.qrSvg}
+              </div>
+              <div class="flex items-center justify-center space-x-2">
+                <span class="font-mono font-black text-maroon-900 text-xs bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200">${qrData.vpa}</span>
+                <button type="button" onclick="portal.copyText('${qrData.vpa}', 'UPI ID copied')"
+                        class="!min-h-0 px-2.5 py-1.5 rounded-lg bg-white border border-stone-300 text-[11px] font-bold text-stone-700 hover:bg-stone-100">
+                  Copy UPI
+                </button>
+              </div>
+              <a href="${qrData.upiUri}"
+                 class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center justify-center space-x-1.5 shadow-sm">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+                <span>Open Google Pay / UPI App (₹${amount.toLocaleString()})</span>
+              </a>
+            </div>
+
+            <div class="space-y-2">
+              <label class="block font-bold text-stone-700">Paid via UPI? Enter 12-Digit UTR / Transaction ID *</label>
+              <input type="text" id="upi-utr-input" placeholder="e.g. 432198765432"
+                     class="w-full p-2.5 rounded-xl border border-stone-300 font-mono font-semibold text-sm">
+              <select id="upi-app-select" class="w-full p-2.5 rounded-xl border border-stone-200 bg-stone-50 font-semibold">
+                <option value="Google Pay UPI">Google Pay (GPay)</option>
+                <option value="PhonePe UPI">PhonePe</option>
+                <option value="Paytm UPI">Paytm</option>
+                <option value="BHIM / Bank UPI">BHIM / Other UPI App</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- TAB 2: RAZORPAY CHECKOUT -->
+          <div id="pay-panel-rzp" class="hidden space-y-3">
+            <div class="space-y-2">
+              <label class="block font-bold text-stone-700">Choose Razorpay Method:</label>
+              <label class="flex items-center space-x-3 p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
+                <input type="radio" name="rzpMethod" value="Razorpay UPI (Google Pay / PhonePe)" checked class="text-maroon-700">
+                <div class="flex-1">
+                  <div class="font-bold text-stone-900">UPI (GPay / PhonePe / Paytm)</div>
+                  <div class="text-[10px] text-stone-500">Settles via Razorpay Merchant Account</div>
+                </div>
+              </label>
+              <label class="flex items-center space-x-3 p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
+                <input type="radio" name="rzpMethod" value="Razorpay Card (Visa / Mastercard / RuPay)" class="text-maroon-700">
+                <div class="flex-1">
+                  <div class="font-bold text-stone-900">Credit / Debit Card</div>
+                  <div class="text-[10px] text-stone-500">Visa, MasterCard, RuPay</div>
+                </div>
+              </label>
+              <label class="flex items-center space-x-3 p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
+                <input type="radio" name="rzpMethod" value="Razorpay Net Banking" class="text-maroon-700">
+                <div class="flex-1">
+                  <div class="font-bold text-stone-900">Net Banking</div>
+                  <div class="text-[10px] text-stone-500">ICICI, HDFC, SBI, Axis & more</div>
+                </div>
+              </label>
+            </div>
+            <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 text-[11px] space-y-1">
+              <div class="flex justify-between"><span>Order Ref:</span><span class="font-mono">${order.orderId}</span></div>
+              <div class="flex justify-between"><span>Mode:</span><strong>${order.liveMode ? 'Razorpay Live Gateway' : 'Test Mode (Use Google Pay QR tab for direct real UPI)'}</strong></div>
+            </div>
           </div>
         </div>
       `;
 
       UI.modal({
-        title: 'Razorpay Secure Payment',
+        title: 'Pay Jaya Dental Clinic',
         bodyHtml: modalHtml,
-        confirmText: `Pay ₹${amount.toLocaleString()} Now`,
+        confirmText: `Confirm Payment ₹${amount.toLocaleString()}`,
         onConfirm: async () => {
+          const activeMode = document.getElementById('active-pay-mode')?.value || 'upi';
+
+          if (activeMode === 'upi') {
+            const utr = document.getElementById('upi-utr-input')?.value.trim() || '';
+            const upiApp = document.getElementById('upi-app-select')?.value || 'Google Pay UPI';
+            if (utr.length < 6) {
+              UI.toast('Please complete payment on GPay first and enter the UPI UTR / Transaction ID.', 'warning');
+              return true;
+            }
+            try {
+              const res = await API.confirmUpiPayment({
+                invoiceId,
+                patientId: patient.id,
+                amount,
+                utrNumber: utr,
+                upiApp
+              });
+              portal.lastPaymentConfirmation = res.payment;
+              UI.toast(`Google Pay payment of ₹${amount.toLocaleString()} recorded! Receipt ${res.payment.receiptNumber} ready.`, 'success');
+              await portal.loadDashboardData();
+              portal.render();
+            } catch (e) {
+              UI.toast(e.message || 'Could not record UPI payment', 'error');
+              return true;
+            }
+            return;
+          }
+
+          // Razorpay Mode (Live SDK if live keys configured, else Test Mode)
+          if (order.liveMode && typeof window.Razorpay === 'function') {
+            const rzp = new window.Razorpay({
+              key: order.keyId,
+              amount: order.amount,
+              currency: order.currency,
+              name: order.merchantName,
+              description: `Invoice ${invLabel}`,
+              order_id: order.orderId,
+              prefill: { name: patient.name, email: patient.email || '', contact: patient.phone || '' },
+              theme: { color: '#800020' },
+              handler: async (response) => {
+                try {
+                  const res = await API.verifyRazorpayPayment({
+                    invoiceId,
+                    patientId: patient.id,
+                    amount,
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                    paymentMethod: 'Razorpay Online'
+                  });
+                  portal.lastPaymentConfirmation = res.payment;
+                  UI.toast(`Payment verified! Receipt ${res.payment.receiptNumber} generated.`, 'success');
+                  await portal.loadDashboardData();
+                  portal.render();
+                } catch (err) {
+                  UI.toast(err.message || 'Razorpay signature verification failed', 'error');
+                }
+              }
+            });
+            rzp.open();
+            return;
+          }
+
           const methodRadio = document.querySelector('input[name="rzpMethod"]:checked');
           const chosenMethod = methodRadio ? methodRadio.value : 'Razorpay UPI';
 
@@ -1530,7 +1666,7 @@ const portal = {
         }
       });
     } catch (err) {
-      UI.toast(err.message || 'Unable to start Razorpay checkout', 'error');
+      UI.toast(err.message || 'Unable to start payment checkout', 'error');
     }
   },
 

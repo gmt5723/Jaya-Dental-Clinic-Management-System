@@ -598,6 +598,11 @@ const app = {
               </p>
             </div>
             <div class="grid grid-cols-2 sm:flex items-center gap-2">
+              <button type="button" onclick="app.openClinicQrModal()" 
+                      class="col-span-2 sm:col-span-1 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm flex items-center justify-center space-x-1.5">
+                <i data-lucide="qr-code" class="w-4 h-4"></i>
+                <span>Show GPay QR</span>
+              </button>
               <button type="button" onclick="app.openNewInvoiceModal()" 
                       class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-maroon-800 text-white hover:bg-maroon-900 shadow-sm">
                 + Create Invoice
@@ -705,6 +710,71 @@ const app = {
     if (window.lucide) lucide.createIcons({ root: container });
   },
 
+  async openClinicQrModal(defaultAmount = 0) {
+    try {
+      const qr = await API.getUpiQr(defaultAmount, 'Jaya Dental Clinic Consultation');
+      const modalHtml = `
+        <div class="space-y-4 text-xs text-center">
+          <p class="text-stone-600">
+            Show this scannable Google Pay / UPI QR code to the patient at reception. Enter an amount below to pre-fill it inside their GPay app.
+          </p>
+          <div class="flex items-center space-x-2">
+            <input type="number" id="clinic-qr-amt" value="${defaultAmount || ''}" min="0" placeholder="Optional Amount (₹)"
+                   class="flex-1 p-2.5 rounded-xl border border-stone-300 font-mono font-bold text-sm">
+            <button type="button" onclick="app.refreshClinicQr()"
+                    class="px-4 py-2.5 rounded-xl bg-maroon-800 text-white font-bold">
+              Update QR
+            </button>
+          </div>
+          <div id="clinic-qr-box" class="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-2.5">
+            <div class="inline-block p-3 bg-white rounded-2xl border border-maroon-200 shadow-xs">
+              ${qr.qrSvg}
+            </div>
+            <div class="font-bold text-stone-900 text-sm">Dr. K. Rama Lakshmi — Jaya Dental Clinic</div>
+            <div class="font-mono font-black text-maroon-900 bg-rose-50 inline-block px-3 py-1 rounded-lg border border-rose-200">
+              ${qr.vpa}
+            </div>
+            ${defaultAmount > 0 ? `<div class="text-emerald-700 font-bold">Pre-filled Amount: ₹${Number(defaultAmount).toLocaleString()}</div>` : `<div class="text-stone-400">Any UPI App: Google Pay • PhonePe • Paytm • BHIM</div>`}
+          </div>
+        </div>
+      `;
+
+      UI.modal({
+        title: 'Clinic Google Pay / UPI QR Code',
+        bodyHtml: modalHtml,
+        confirmText: 'Copy UPI ID',
+        cancelText: 'Close',
+        onConfirm: () => {
+          portal.copyText(qr.vpa, 'UPI ID copied');
+          return true;
+        }
+      });
+    } catch (err) {
+      UI.toast('Unable to load clinic UPI QR code', 'error');
+    }
+  },
+
+  async refreshClinicQr() {
+    const amt = parseFloat(document.getElementById('clinic-qr-amt')?.value) || 0;
+    const box = document.getElementById('clinic-qr-box');
+    if (!box) return;
+    try {
+      const qr = await API.getUpiQr(amt, amt > 0 ? `Jaya Dental Clinic ₹${amt}` : 'Jaya Dental Clinic');
+      box.innerHTML = `
+        <div class="inline-block p-3 bg-white rounded-2xl border border-maroon-200 shadow-xs">
+          ${qr.qrSvg}
+        </div>
+        <div class="font-bold text-stone-900 text-sm">Dr. K. Rama Lakshmi — Jaya Dental Clinic</div>
+        <div class="font-mono font-black text-maroon-900 bg-rose-50 inline-block px-3 py-1 rounded-lg border border-rose-200">
+          ${qr.vpa}
+        </div>
+        ${amt > 0 ? `<div class="text-emerald-700 font-bold">Pre-filled Amount: ₹${amt.toLocaleString()}</div>` : `<div class="text-stone-400">Any UPI App: Google Pay • PhonePe • Paytm • BHIM</div>`}
+      `;
+    } catch (e) {
+      UI.toast('Failed to refresh QR code', 'error');
+    }
+  },
+
   downloadInvoice(invoiceId) {
     const inv = (this.invoices || []).find(i => i.id === invoiceId);
     if (!inv) return;
@@ -718,7 +788,7 @@ const app = {
     const patient = this.getPatient(inv.patientId);
     const cleanPhone = (patient?.phone || '').replace(/\D/g, '');
     const msg = encodeURIComponent(
-      `Hello ${inv.patientName || 'Patient'}, Jaya Dental Clinic has issued invoice ${inv.invoiceNumber} for ₹${inv.totalAmount.toLocaleString()} (Balance Due: ₹${inv.balance.toLocaleString()}). You can view or pay online via Razorpay in your Patient Portal.`
+      `Hello ${inv.patientName || 'Patient'}, Jaya Dental Clinic has issued invoice ${inv.invoiceNumber} for ₹${inv.totalAmount.toLocaleString()} (Balance Due: ₹${inv.balance.toLocaleString()}). Pay directly via Google Pay UPI: dentistrama-1@okicici or online in your Patient Portal.`
     );
     window.open(`https://api.whatsapp.com/send?phone=${cleanPhone}&text=${msg}`, '_blank');
   },
