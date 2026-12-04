@@ -1,5 +1,6 @@
 // Modern Netlify Functions v2 entry point for Jaya Dental Clinic API
-// Uses @netlify/database (managed Postgres) at module scope so patient records persist permanently.
+// Uses .js (CommonJS package type) so esbuild bundles Express and all dependencies cleanly
+// while exporting a v2 default handler so @netlify/database auto-configures NETLIFY_DB_URL.
 import serverless from 'serverless-http';
 import { getDatabase } from '@netlify/database';
 import app from '../../server.js';
