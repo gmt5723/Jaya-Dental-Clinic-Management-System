@@ -5,6 +5,7 @@
 [functions]
   node_bundler = "esbuild"
   included_files = ["data/**"]
+  external_node_modules = ["express", "cors", "nodemailer", "qrcode", "serverless-http", "@netlify/database"]
 
 [[redirects]]
   from = "/*"
