@@ -3,7 +3,9 @@ const odontogram = {
   currentPatientId: null,
   activeChart: null,
   historyCharts: [],
+  allToothHistories: [],
   selectedTooth: null,
+  draftSurfaces: null,
   dentitionFilter: 'Permanent', // 'Permanent' | 'Primary' | 'Mixed'
   jawFilter: 'all', // 'all' | 'upper' | 'lower'
   zoomLevel: 1, // 1 | 1.25 | 1.5
@@ -40,22 +42,116 @@ const odontogram = {
     });
   },
 
+  // Compute exact tooth counts for active dentition, jaws, conditions, and lifecycle statuses
+  getChartCounts() {
+    const teethMap = this.activeChart?.teeth || {};
+    const permList = UI.FDI.permanent.map(t => String(t.num));
+    const primList = UI.FDI.primary.map(t => String(t.num));
+
+    let activeToothIds = permList;
+    if (this.dentitionFilter === 'Primary') activeToothIds = primList;
+    else if (this.dentitionFilter === 'Mixed') activeToothIds = [...permList, ...primList];
+
+    const findingConditions = new Set(['Caries', 'Extraction Required', 'Fracture', 'Other']);
+    const treatedConditions = new Set(['Existing Filling', 'Root Canal Treated', 'Crown', 'Bridge', 'Implant']);
+
+    const byCondition = {};
+    Object.keys(UI.CONDITIONS).forEach(k => { byCondition[k] = 0; });
+
+    const counts = {
+      totalInArch: activeToothIds.length,
+      present: 0,
+      healthy: 0,
+      findings: 0,
+      treated: 0,
+      missing: 0,
+      markedTotal: 0,
+      byStatus: { Existing: 0, Planned: 0, Completed: 0 },
+      byCondition,
+      upper: { total: 0, present: 0, marked: 0, missing: 0 },
+      lower: { total: 0, present: 0, marked: 0, missing: 0 },
+      quadrants: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
+      historyCount: (this.allToothHistories || []).length
+    };
+
+    for (const num of activeToothIds) {
+      const meta = UI.FDI.getDetails(num);
+      const rec = teethMap[num];
+      const cond = rec?.condition || 'Healthy';
+      const status = rec?.status || 'Existing';
+      const jawBucket = meta.arch === 'upper' ? counts.upper : counts.lower;
+
+      jawBucket.total += 1;
+
+      if (byCondition[cond] === undefined) byCondition[cond] = 0;
+      byCondition[cond] += 1;
+
+      if (cond === 'Missing') {
+        counts.missing += 1;
+        counts.markedTotal += 1;
+        jawBucket.missing += 1;
+        jawBucket.marked += 1;
+        if (meta.quad && counts.quadrants[meta.quad] !== undefined) counts.quadrants[meta.quad] += 1;
+        if (counts.byStatus[status] !== undefined) counts.byStatus[status] += 1;
+      } else {
+        counts.present += 1;
+        jawBucket.present += 1;
+
+        if (cond === 'Healthy') {
+          counts.healthy += 1;
+        } else {
+          counts.markedTotal += 1;
+          jawBucket.marked += 1;
+          if (meta.quad && counts.quadrants[meta.quad] !== undefined) counts.quadrants[meta.quad] += 1;
+          if (counts.byStatus[status] !== undefined) counts.byStatus[status] += 1;
+
+          if (findingConditions.has(cond)) {
+            counts.findings += 1;
+          } else if (treatedConditions.has(cond)) {
+            counts.treated += 1;
+          } else {
+            counts.findings += 1;
+          }
+        }
+      }
+    }
+
+    return counts;
+  },
+
+  getToothHistoryCount(toothNum) {
+    return (this.allToothHistories || []).filter(h => String(h.toothNumber) === String(toothNum)).length;
+  },
+
   async init(patientId) {
-    this.currentPatientId = patientId;
+    if (this.currentPatientId !== patientId) {
+      this.closeDrawer();
+    }
+    this.currentPatientId = patientId || null;
+    this.selectedTooth = null;
+    this.draftSurfaces = null;
     await this.loadData();
     this.render();
   },
 
   async loadData() {
-    if (!this.currentPatientId) return;
+    if (!this.currentPatientId) {
+      this.activeChart = null;
+      this.historyCharts = [];
+      this.allToothHistories = [];
+      return;
+    }
     try {
       const data = await API.getDentalCharts(this.currentPatientId);
       this.activeChart = data.activeChart || {
         patientId: this.currentPatientId,
+        version: 0,
         dentitionType: this.dentitionFilter,
+        doctorNotes: '',
         teeth: {}
       };
       this.historyCharts = data.historyCharts || [];
+      this.allToothHistories = data.toothHistories || [];
     } catch (err) {
       console.error('Error loading dental chart data:', err);
       UI.toast('Could not load dental charts', 'error');
@@ -86,6 +182,8 @@ const odontogram = {
     const showUpper = this.jawFilter === 'all' || this.jawFilter === 'upper';
     const showLower = this.jawFilter === 'all' || this.jawFilter === 'lower';
     const zoomStyle = `transform: scale(${this.zoomLevel}); transform-origin: top center;`;
+    const counts = this.getChartCounts();
+    const versionLabel = this.activeChart?.version ? `v${this.activeChart.version}` : 'New Chart';
 
     container.innerHTML = `
       <!-- CHART HEADER & MOBILE-FIRST TOOLBAR -->
@@ -96,15 +194,18 @@ const odontogram = {
             <div class="flex items-center flex-wrap gap-2">
               <h2 class="text-lg sm:text-xl font-black text-stone-900">Digital Odontogram</h2>
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sage-100 text-sage-800 border border-sage-200">
-                v${this.activeChart.version || 1} • ${patient.name}
+                ${versionLabel} • ${patient.name}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-maroon-50 text-maroon-900 border border-maroon-200">
+                ${counts.present}/${counts.totalInArch} Teeth Present
               </span>
             </div>
             <p class="text-xs text-stone-500 mt-0.5">
-              Tap any tooth for surface diagnosis, clinical condition & treatment planning.
+              Tap any tooth for surface diagnosis, clinical condition, history & treatment planning.
             </p>
           </div>
 
-          <!-- Controls: Jaw Switcher, Zoom, Dentition, Print -->
+          <!-- Controls: Jaw Switcher, Zoom, Dentition, Versions, Print -->
           <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
             <!-- Upper / Lower Jaw Navigation -->
             <div class="bg-maroon-50 p-1 rounded-xl flex items-center space-x-1 border border-maroon-200">
@@ -147,9 +248,17 @@ const odontogram = {
               </button>
               <button type="button" onclick="odontogram.setDentition('Mixed')" 
                       class="px-2.5 py-1.5 rounded-lg ${this.dentitionFilter === 'Mixed' ? 'bg-white text-sage-800 shadow-xs' : 'text-stone-600'}">
-                Mixed
+                Mixed (52)
               </button>
             </div>
+
+            ${this.historyCharts.length > 0 ? `
+              <select onchange="if(this.value){ odontogram.onSelectComparison(this.value); this.value=''; }"
+                      class="px-2.5 py-2 rounded-xl bg-stone-100 text-stone-700 border border-stone-200 text-xs font-bold">
+                <option value="">History (${this.historyCharts.length} saves)</option>
+                ${this.historyCharts.map(c => `<option value="${c.id}">Compare v${c.version} (${new Date(c.recordDate).toLocaleDateString()})</option>`).join('')}
+              </select>
+            ` : ''}
 
             <button type="button" onclick="odontogram.printReport()" 
                     class="px-3 py-2 rounded-xl bg-stone-100 text-stone-700 hover:bg-stone-200 flex items-center space-x-1">
@@ -159,16 +268,62 @@ const odontogram = {
           </div>
         </div>
 
-        <!-- ACCESSIBILITY LEGEND -->
+        <!-- LIVE CLINICAL TOOTH COUNT SUMMARY -->
+        <div id="odontogram-live-counts" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+          <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200">
+            <div class="text-[10px] font-bold uppercase text-stone-400">Present Teeth</div>
+            <div class="text-lg font-black text-stone-900 mt-0.5">${counts.present} <span class="text-xs font-semibold text-stone-400">/ ${counts.totalInArch}</span></div>
+          </div>
+          <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+            <div class="text-[10px] font-bold uppercase text-emerald-700">Healthy</div>
+            <div class="text-lg font-black text-emerald-900 mt-0.5">${counts.healthy}</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-rose-50/80 border border-rose-200">
+            <div class="text-[10px] font-bold uppercase text-rose-700">Active Findings</div>
+            <div class="text-lg font-black text-rose-900 mt-0.5">${counts.findings}</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200">
+            <div class="text-[10px] font-bold uppercase text-blue-700">Treated / Restored</div>
+            <div class="text-lg font-black text-blue-900 mt-0.5">${counts.treated}</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-stone-100 border border-stone-300">
+            <div class="text-[10px] font-bold uppercase text-stone-600">Missing</div>
+            <div class="text-lg font-black text-stone-800 mt-0.5">${counts.missing}</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-maroon-50/80 border border-maroon-200">
+            <div class="text-[10px] font-bold uppercase text-maroon-800">Planned / Done</div>
+            <div class="text-lg font-black text-maroon-950 mt-0.5">
+              ${counts.byStatus.Planned} <span class="text-xs font-semibold text-stone-400">/</span> <span class="text-emerald-700">${counts.byStatus.Completed}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACCESSIBILITY LEGEND WITH LIVE CONDITION COUNTS -->
         <div class="bg-stone-50/70 p-3 rounded-2xl border border-stone-200/60 text-xs space-y-2">
           <div class="flex items-center space-x-1.5 mobile-scroll-x pb-1">
-            ${Object.keys(UI.CONDITIONS).map(cond => UI.renderConditionBadge(cond)).join('')}
+            ${Object.keys(UI.CONDITIONS).map(cond => {
+              const m = UI.CONDITIONS[cond];
+              const c = counts.byCondition[cond] || 0;
+              return `
+                <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ${m.class}">
+                  <span class="font-mono">${m.symbol}</span>
+                  <span>[${m.code}]</span>
+                  <span>${m.label}</span>
+                  <span class="ml-0.5 px-1.5 py-0.2 rounded-full bg-black/10 text-[10px] font-black">${c}</span>
+                </span>
+              `;
+            }).join('')}
           </div>
-          <div class="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-stone-500 border-t border-stone-200/50">
-            <span class="font-bold">Indicators:</span>
-            <span class="inline-flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Existing</span></span>
-            <span class="inline-flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span><span>Planned</span></span>
-            <span class="inline-flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-emerald-600"></span><span>Completed</span></span>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-stone-500 border-t border-stone-200/50">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="font-bold">Status Counts (Marked):</span>
+              <span class="inline-flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Existing: <strong>${counts.byStatus.Existing}</strong></span></span>
+              <span class="inline-flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span><span>Planned: <strong>${counts.byStatus.Planned}</strong></span></span>
+              <span class="inline-flex items-center space-x-1"><span class="w-2 h-2 rounded-full bg-emerald-600"></span><span>Completed: <strong>${counts.byStatus.Completed}</strong></span></span>
+            </div>
+            <div class="font-semibold text-stone-600">
+              Total Marked: <strong>${counts.markedTotal}</strong> • Audit Entries: <strong>${counts.historyCount}</strong>
+            </div>
           </div>
         </div>
 
@@ -178,12 +333,14 @@ const odontogram = {
           ${showUpper ? `
           <!-- UPPER JAW (MAXILLA) -->
           <div class="bg-white rounded-2xl p-3 sm:p-4 border border-stone-200 shadow-xs space-y-3">
-            <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-stone-100 pb-2">
               <div class="flex items-center space-x-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-maroon-700"></span>
                 <span class="text-sm font-black text-stone-900">Upper Jaw (Maxilla)</span>
               </div>
-              <span class="text-[11px] font-bold text-stone-400">Q1 Right • Q2 Left</span>
+              <span class="text-[11px] font-bold text-stone-500">
+                Present: ${counts.upper.present}/${counts.upper.total} • Marked: ${counts.upper.marked} (Q1: ${counts.quadrants[1]} | Q2: ${counts.quadrants[2]})
+              </span>
             </div>
 
             <!-- Mobile Touch-Friendly 4-Column Quadrant Grid (< md) -->
@@ -231,12 +388,14 @@ const odontogram = {
           ${showLower ? `
           <!-- LOWER JAW (MANDIBLE) -->
           <div class="bg-white rounded-2xl p-3 sm:p-4 border border-stone-200 shadow-xs space-y-3">
-            <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-stone-100 pb-2">
               <div class="flex items-center space-x-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-maroon-700"></span>
                 <span class="text-sm font-black text-stone-900">Lower Jaw (Mandible)</span>
               </div>
-              <span class="text-[11px] font-bold text-stone-400">Q4 Right • Q3 Left</span>
+              <span class="text-[11px] font-bold text-stone-500">
+                Present: ${counts.lower.present}/${counts.lower.total} • Marked: ${counts.lower.marked} (Q4: ${counts.quadrants[4]} | Q3: ${counts.quadrants[3]})
+              </span>
             </div>
 
             <!-- Mobile Touch-Friendly 4-Column Quadrant Grid (< md) -->
@@ -313,12 +472,20 @@ const odontogram = {
       const condMeta = UI.CONDITIONS[condition] || UI.CONDITIONS['Healthy'];
       const status = toothRecord?.status || 'Existing';
       const isSelected = this.selectedTooth === num;
+      const histCount = this.getToothHistoryCount(num);
 
       return `
         <div onclick="odontogram.selectTooth('${num}')"
-             class="tooth-card touch-target relative flex flex-col items-center p-2 rounded-2xl bg-white border border-stone-200 hover:border-sage-400 cursor-pointer shadow-xs min-w-[50px] sm:min-w-[58px] ${isSelected ? 'selected' : ''}"
-             title="${UI.FDI.getDetails(num).name}">
+             class="tooth-card touch-target relative flex flex-col items-center p-2 rounded-2xl bg-white border ${condition !== 'Healthy' ? 'border-maroon-300 bg-rose-50/20' : 'border-stone-200'} hover:border-sage-400 cursor-pointer shadow-xs min-w-[50px] sm:min-w-[58px] ${isSelected ? 'selected' : ''}"
+             title="${UI.FDI.getDetails(num).name} — ${condition}">
           
+          <!-- History Count Pill (when tooth has audit history) -->
+          ${histCount > 0 ? `
+            <span class="absolute top-1 left-1 px-1 rounded bg-stone-800 text-white text-[9px] font-bold leading-tight" title="${histCount} clinical history record(s)">
+              ${histCount}
+            </span>
+          ` : ''}
+
           <!-- Tooth Number (FDI) -->
           <span class="text-xs font-black text-stone-800 mb-1">${num}</span>
 
@@ -336,7 +503,7 @@ const odontogram = {
 
           <!-- Status Indicator Dot -->
           <div class="absolute top-1.5 right-1.5">
-            <span class="w-2 h-2 rounded-full inline-block ${status === 'Completed' ? 'bg-emerald-500' : status === 'Planned' ? 'bg-blue-500' : 'bg-amber-400'}"></span>
+            <span class="w-2 h-2 rounded-full inline-block ${condition === 'Healthy' ? 'bg-emerald-400' : status === 'Completed' ? 'bg-emerald-600' : status === 'Planned' ? 'bg-blue-500' : 'bg-amber-500'}"></span>
           </div>
 
         </div>
@@ -396,10 +563,11 @@ const odontogram = {
 
   // Doctor taps tooth -> open iPad Slide-over Drawer
   async selectTooth(toothNum) {
-    this.selectedTooth = toothNum;
+    this.selectedTooth = String(toothNum);
     const toothDetails = UI.FDI.getDetails(toothNum);
-    const toothRecord = (this.activeChart.teeth || {})[toothNum] || {
-      toothNumber: toothNum,
+    const existing = (this.activeChart.teeth || {})[this.selectedTooth];
+    const toothRecord = existing ? JSON.parse(JSON.stringify(existing)) : {
+      toothNumber: this.selectedTooth,
       fdiName: toothDetails.name,
       condition: 'Healthy',
       conditionCode: 'HLT',
@@ -409,10 +577,22 @@ const odontogram = {
       recommendedTreatment: ''
     };
 
+    // Keep an isolated draft copy of surface toggles so new teeth never lose selections
+    // and closing without saving never mutates activeChart!
+    const s = toothRecord.surfaces || {};
+    this.draftSurfaces = {
+      mesial: !!s.mesial,
+      distal: !!s.distal,
+      occlusal: !!s.occlusal,
+      buccal: !!s.buccal,
+      lingual: !!s.lingual
+    };
+    toothRecord.surfaces = { ...this.draftSurfaces };
+
     // Fetch individual tooth history
     let toothHistories = [];
     try {
-      const res = await API.getToothHistory(this.currentPatientId, toothNum);
+      const res = await API.getToothHistory(this.currentPatientId, this.selectedTooth);
       toothHistories = res.histories || [];
     } catch (e) {
       console.warn('History fetch error:', e);
@@ -549,6 +729,13 @@ const odontogram = {
                 <text x="79" y="53" text-anchor="middle" font-size="9" font-weight="bold" fill="#334155" pointer-events="none">D</text>
               </svg>
             </div>
+            <div id="active-surfaces-pill" class="mt-2 text-center text-[11px] font-bold text-stone-600">
+              ${(() => {
+                const labels = { mesial: 'M', distal: 'D', occlusal: 'O/I', buccal: 'B', lingual: 'L' };
+                const active = Object.keys(labels).filter(k => surfaces[k]).map(k => labels[k]);
+                return active.length > 0 ? `Selected Surfaces (${active.length}): <span class="text-rose-700">${active.join(', ')}</span>` : 'Selected Surfaces (0): None';
+              })()}
+            </div>
           </div>
 
           <!-- Diagnosis & Clinical Findings -->
@@ -597,14 +784,22 @@ const odontogram = {
 
           <!-- Action Buttons -->
           <div class="space-y-2 pt-2">
-            <button onclick="odontogram.saveToothChanges()" 
+            <button id="btn-save-tooth-record" type="button" onclick="odontogram.saveToothChanges()" 
                     class="w-full py-3 rounded-xl text-sm font-bold bg-maroon-700 text-white hover:bg-maroon-800 transition-colors shadow-md flex items-center justify-center space-x-2">
               <i data-lucide="check" class="w-4 h-4"></i>
               <span>Save Tooth Clinical Record</span>
             </button>
 
+            ${currentCondition !== 'Healthy' ? `
+              <button type="button" onclick="odontogram.resetToothToHealthy()" 
+                      class="w-full py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200 border border-stone-200 transition-colors flex items-center justify-center space-x-1.5">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Reset Tooth ${tooth.toothNumber} Back to Healthy</span>
+              </button>
+            ` : ''}
+
             <!-- Workflow B Connector: "Create Treatment Plan" -->
-            <button onclick="odontogram.createPlanFromTooth()" 
+            <button type="button" onclick="odontogram.createPlanFromTooth()" 
                     class="w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 transition-colors flex items-center justify-center space-x-2">
               <i data-lucide="folder-plus" class="w-4 h-4 text-emerald-600"></i>
               <span>Add to Treatment Plan & Estimate (Workflow B)</span>
@@ -650,17 +845,34 @@ const odontogram = {
   },
 
   toggleSurface(surfaceName) {
-    const toothRecord = (this.activeChart.teeth || {})[this.selectedTooth] || {};
-    if (!toothRecord.surfaces) {
-      toothRecord.surfaces = { mesial: false, distal: false, occlusal: false, buccal: false, lingual: false };
+    if (!this.draftSurfaces) {
+      const existing = (this.activeChart?.teeth || {})[this.selectedTooth]?.surfaces || {};
+      this.draftSurfaces = {
+        mesial: !!existing.mesial,
+        distal: !!existing.distal,
+        occlusal: !!existing.occlusal,
+        buccal: !!existing.buccal,
+        lingual: !!existing.lingual
+      };
     }
-    toothRecord.surfaces[surfaceName] = !toothRecord.surfaces[surfaceName];
+
+    this.draftSurfaces[surfaceName] = !this.draftSurfaces[surfaceName];
 
     // Toggle active state in SVG
     const el = document.getElementById(`surf-${surfaceName}`);
     if (el) {
-      el.classList.toggle('active', toothRecord.surfaces[surfaceName]);
-      el.setAttribute('fill', toothRecord.surfaces[surfaceName] ? '#EF4444' : (surfaceName === 'occlusal' ? '#E2E8F0' : '#F1F5F9'));
+      el.classList.toggle('active', this.draftSurfaces[surfaceName]);
+      el.setAttribute('fill', this.draftSurfaces[surfaceName] ? '#EF4444' : (surfaceName === 'occlusal' ? '#E2E8F0' : '#F1F5F9'));
+    }
+
+    // Update live selected surfaces summary pill
+    const pill = document.getElementById('active-surfaces-pill');
+    if (pill) {
+      const labels = { mesial: 'M', distal: 'D', occlusal: 'O/I', buccal: 'B', lingual: 'L' };
+      const active = Object.keys(labels).filter(k => this.draftSurfaces[k]).map(k => labels[k]);
+      pill.innerHTML = active.length > 0
+        ? `Selected Surfaces (${active.length}): <span class="text-rose-700">${active.join(', ')}</span>`
+        : 'Selected Surfaces (0): None';
     }
   },
 
@@ -708,29 +920,44 @@ const odontogram = {
   async saveToothChanges() {
     if (!this.selectedTooth || !this.currentPatientId) return;
 
+    const saveBtn = document.getElementById('btn-save-tooth-record');
+    const origBtnHtml = saveBtn ? saveBtn.innerHTML : '';
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.classList.add('opacity-70', 'cursor-wait');
+      saveBtn.innerHTML = '<span>Saving to Clinical Record...</span>';
+    }
+
     const condition = document.getElementById('tooth-cond-select').value;
     const statusRadio = document.querySelector('input[name="toothStatus"]:checked');
     const status = statusRadio ? statusRadio.value : 'Existing';
-    const diagnosisNotes = document.getElementById('tooth-diagnosis-input').value;
-    const recommendedTreatment = document.getElementById('tooth-treatment-input').value;
+    const diagnosisNotes = document.getElementById('tooth-diagnosis-input').value.trim();
+    const recommendedTreatment = document.getElementById('tooth-treatment-input').value.trim();
 
     const toothDetails = UI.FDI.getDetails(this.selectedTooth);
-    const existingTooth = (this.activeChart.teeth || {})[this.selectedTooth] || {};
-    const surfaces = existingTooth.surfaces || { mesial: false, distal: false, occlusal: false, buccal: false, lingual: false };
+    const surfaces = this.draftSurfaces
+      ? { ...this.draftSurfaces }
+      : { mesial: false, distal: false, occlusal: false, buccal: false, lingual: false };
 
-    // Update active chart object
-    if (!this.activeChart.teeth) this.activeChart.teeth = {};
-    this.activeChart.teeth[this.selectedTooth] = {
-      toothNumber: this.selectedTooth,
-      fdiName: toothDetails.name,
-      condition,
-      conditionCode: (UI.CONDITIONS[condition] || {}).code || 'OBS',
-      status,
-      surfaces,
-      diagnosisNotes,
-      recommendedTreatment,
-      lastUpdated: new Date().toISOString()
-    };
+    const updatedTeeth = JSON.parse(JSON.stringify(this.activeChart?.teeth || {}));
+    const hasAnySurface = Object.values(surfaces).some(Boolean);
+
+    if (condition === 'Healthy' && !hasAnySurface && !diagnosisNotes && !recommendedTreatment) {
+      // Cleanly remove neutral healthy record so tooth counts stay exact
+      delete updatedTeeth[this.selectedTooth];
+    } else {
+      updatedTeeth[this.selectedTooth] = {
+        toothNumber: this.selectedTooth,
+        fdiName: toothDetails.name,
+        condition,
+        conditionCode: (UI.CONDITIONS[condition] || {}).code || 'OBS',
+        status,
+        surfaces,
+        diagnosisNotes,
+        recommendedTreatment,
+        lastUpdated: new Date().toISOString()
+      };
+    }
 
     // Prepare tooth history audit record
     const historyEntry = {
@@ -746,22 +973,44 @@ const odontogram = {
     };
 
     try {
-      const res = await API.saveDentalChart({
+      await API.saveDentalChart({
         patientId: this.currentPatientId,
         dentitionType: this.dentitionFilter,
-        teeth: this.activeChart.teeth,
-        doctorNotes: this.activeChart.doctorNotes,
+        teeth: updatedTeeth,
+        doctorNotes: this.activeChart?.doctorNotes || '',
         toothHistoryEntry: historyEntry
       });
 
-      UI.toast(`Tooth ${this.selectedTooth} saved to clinical record`, 'success');
+      const savedToothNum = this.selectedTooth;
+      UI.toast(`Tooth ${savedToothNum} saved & tooth counts updated`, 'success');
       this.closeDrawer();
       await this.loadData();
       this.render();
+      await app.loadPatients();
+      app.populateGlobalPatientSelect();
     } catch (err) {
       console.error('Failed to save tooth chart:', err);
-      UI.toast('Failed to save dental chart', 'error');
+      UI.toast(err.message || 'Failed to save dental chart', 'error');
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.classList.remove('opacity-70', 'cursor-wait');
+        saveBtn.innerHTML = origBtnHtml;
+      }
     }
+  },
+
+  async resetToothToHealthy() {
+    if (!this.selectedTooth || !this.currentPatientId) return;
+    const sel = document.getElementById('tooth-cond-select');
+    if (sel) sel.value = 'Healthy';
+    const existingRadio = document.querySelector('input[name="toothStatus"][value="Existing"]');
+    if (existingRadio) existingRadio.checked = true;
+    const diagInput = document.getElementById('tooth-diagnosis-input');
+    if (diagInput) diagInput.value = '';
+    const treatInput = document.getElementById('tooth-treatment-input');
+    if (treatInput) treatInput.value = '';
+    this.draftSurfaces = { mesial: false, distal: false, occlusal: false, buccal: false, lingual: false };
+    await this.saveToothChanges();
   },
 
   // Workflow B: One-click "Create Treatment Plan from Tooth"
@@ -784,16 +1033,18 @@ const odontogram = {
   },
 
   async saveChartNotes() {
+    if (!this.currentPatientId) return;
     const notes = document.getElementById('chart-general-notes').value;
-    this.activeChart.doctorNotes = notes;
     try {
       await API.saveDentalChart({
         patientId: this.currentPatientId,
         dentitionType: this.dentitionFilter,
-        teeth: this.activeChart.teeth,
+        teeth: this.activeChart?.teeth || {},
         doctorNotes: notes
       });
       UI.toast('Clinical examination notes saved', 'success');
+      await this.loadData();
+      this.render();
     } catch (e) {
       UI.toast('Error saving notes', 'error');
     }
@@ -845,5 +1096,6 @@ const odontogram = {
       document.getElementById('ipad-drawer-backdrop')?.classList.add('hidden');
     }, 200);
     this.selectedTooth = null;
+    this.draftSurfaces = null;
   }
 };

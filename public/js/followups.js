@@ -71,12 +71,12 @@ const followups = {
                   <i data-lucide="mail" class="w-4 h-4"></i>
                 </div>
                 <div>
-                  <div class="font-bold text-stone-800">Clinic Email Relay</div>
-                  <div class="text-[11px] text-stone-500">Dentistrama@gmail.com</div>
+                  <div class="font-bold text-stone-800">Clinic Email Relay & Issue Alerts</div>
+                  <div class="text-[11px] text-stone-500">${this.settings?.smtpStatus?.recipientEmail || 'Dentistrama@gmail.com'}</div>
                 </div>
               </div>
-              <span class="px-2.5 py-1 rounded-lg font-bold text-[10px] ${emailConfig.isConfigured ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                ${emailConfig.isConfigured ? '● Configured & Ready' : '⚠ Setup Required'}
+              <span class="px-2.5 py-1 rounded-lg font-bold text-[10px] ${this.settings?.smtpStatus?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${this.settings?.smtpStatus?.configured ? '● Live SMTP Active' : '⚠ Add Gmail App Password'}
               </span>
             </div>
 
@@ -88,7 +88,7 @@ const followups = {
                 </div>
                 <div>
                   <div class="font-bold text-stone-800">WhatsApp Business Cloud</div>
-                  <div class="text-[11px] text-stone-500">Verified Direct Gateway (+91 98765 43210)</div>
+                  <div class="text-[11px] text-stone-500">Verified Direct Gateway (+91 98840 65060)</div>
                 </div>
               </div>
               <span class="px-2.5 py-1 rounded-lg font-bold text-[10px] ${waConfig.isConfigured ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">

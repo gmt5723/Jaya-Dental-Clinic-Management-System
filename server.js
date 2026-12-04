@@ -71,8 +71,17 @@ app.use('/api', async (req, res, next) => {
       }
       flushToDb()
         .then(() => origJson(body))
-        .catch((err) => {
+        .catch(async (err) => {
           console.error('Netlify Database commit failed (res.json):', err);
+          await sendIssueAlertEmail({
+            source: 'Netlify Postgres Database',
+            severity: 'Critical',
+            title: 'Database Commit Failed',
+            message: err?.message || 'Unknown database commit error',
+            route: `${req.method} ${req.originalUrl}`,
+            details: err?.stack || '',
+            skipLogWrite: true
+          }).catch(() => {});
           if (!res.headersSent) {
             res.status(500);
             origJson({ error: 'Failed to save changes to database. Please retry.' });
@@ -88,8 +97,17 @@ app.use('/api', async (req, res, next) => {
       }
       flushToDb()
         .then(() => origSend(body))
-        .catch((err) => {
+        .catch(async (err) => {
           console.error('Netlify Database commit failed (res.send):', err);
+          await sendIssueAlertEmail({
+            source: 'Netlify Postgres Database',
+            severity: 'Critical',
+            title: 'Database Commit Failed',
+            message: err?.message || 'Unknown database commit error',
+            route: `${req.method} ${req.originalUrl}`,
+            details: err?.stack || '',
+            skipLogWrite: true
+          }).catch(() => {});
           if (!res.headersSent) {
             res.status(500);
             origJson({ error: 'Failed to save changes to database. Please retry.' });
@@ -101,6 +119,15 @@ app.use('/api', async (req, res, next) => {
     requestStore.run(ctx, () => next());
   } catch (err) {
     console.error('Netlify Database load error:', err);
+    await sendIssueAlertEmail({
+      source: 'Netlify Postgres Database',
+      severity: 'Critical',
+      title: 'Database Load Error',
+      message: err?.message || 'Unable to read clinic database',
+      route: `${req.method} ${req.originalUrl}`,
+      details: err?.stack || '',
+      skipLogWrite: true
+    }).catch(() => {});
     return res.status(503).json({ error: 'Clinic database temporarily unavailable. Please retry.' });
   }
 });
@@ -247,21 +274,37 @@ function generateId(prefix) {
 }
 
 // ---------------------------------------------------------------------------
-// REAL EMAIL DISPATCHER (Nodemailer Gmail SMTP -> Dentistrama@gmail.com)
+// REAL EMAIL DISPATCHER & AUTOMATIC ISSUE ALERTS (Gmail SMTP -> Dentistrama@gmail.com)
 // ---------------------------------------------------------------------------
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function getClinicNotificationEmail() {
-  const settings = readData('settings.json');
-  return (process.env.CLINIC_ALERT_EMAIL || settings?.clinic?.email || 'Dentistrama@gmail.com').trim();
+  try {
+    const settings = readData('settings.json');
+    return (process.env.CLINIC_ALERT_EMAIL || settings?.clinic?.email || 'Dentistrama@gmail.com').trim();
+  } catch (_) {
+    return (process.env.CLINIC_ALERT_EMAIL || 'Dentistrama@gmail.com').trim();
+  }
 }
 
 function isSmtpConfigured() {
-  return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+  const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
+  const user = (process.env.SMTP_USER || getClinicNotificationEmail() || '').trim();
+  return Boolean(user && pass);
 }
 
-async function sendClinicEmail({ to, subject, text, html, patientId, patientName, type }) {
+async function sendClinicEmail({ to, subject, text, html, patientId, patientName, type, skipLogWrite = false }) {
   const recipient = (to || getClinicNotificationEmail()).trim();
-  const smtpUser = (process.env.SMTP_USER || '').trim();
-  const smtpPass = (process.env.SMTP_PASS || '').trim();
+  const smtpUser = (process.env.SMTP_USER || getClinicNotificationEmail() || '').trim();
+  // Gmail App Passwords are often copied with spaces (e.g. "abcd efgh ijkl mnop")
+  const smtpPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
   const smtpPort = parseInt(process.env.SMTP_PORT || '465', 10);
 
@@ -301,22 +344,28 @@ async function sendClinicEmail({ to, subject, text, html, patientId, patientName
     }
   }
 
-  const notifs = readData('notification_logs.json');
-  notifs.push({
-    id: generateId('MAIL'),
-    patientId: patientId || 'CLINIC',
-    patientName: patientName || 'Jaya Dental Clinic',
-    recipient,
-    channel: 'Email',
-    type: type || 'Clinic Alert',
-    scheduledFor: new Date().toISOString(),
-    sentAt: status === 'Delivered' ? new Date().toISOString() : null,
-    status,
-    failureReason,
-    content: subject,
-    providerResponse
-  });
-  writeData('notification_logs.json', notifs);
+  if (!skipLogWrite) {
+    try {
+      const notifs = readData('notification_logs.json');
+      notifs.push({
+        id: generateId('MAIL'),
+        patientId: patientId || 'CLINIC',
+        patientName: patientName || 'Jaya Dental Clinic',
+        recipient,
+        channel: 'Email',
+        type: type || 'Clinic Alert',
+        scheduledFor: new Date().toISOString(),
+        sentAt: status === 'Delivered' ? new Date().toISOString() : null,
+        status,
+        failureReason,
+        content: subject,
+        providerResponse
+      });
+      writeData('notification_logs.json', notifs);
+    } catch (logErr) {
+      console.error('Could not persist email notification log:', logErr.message);
+    }
+  }
 
   return {
     sent: status === 'Delivered',
@@ -324,6 +373,76 @@ async function sendClinicEmail({ to, subject, text, html, patientId, patientName
     recipient,
     reason: failureReason || providerResponse
   };
+}
+
+// Rate-limited Automatic Issue / Error Alerting to Clinic Email (prevents inbox spam)
+const issueAlertCooldowns = new Map();
+const ISSUE_ALERT_COOLDOWN_MS = 15 * 60 * 1000;
+
+async function sendIssueAlertEmail({
+  source = 'Clinic App',
+  severity = 'Error',
+  title = 'Application Issue Detected',
+  message = 'An unexpected issue occurred.',
+  route = '',
+  pageUrl = '',
+  details = '',
+  userAgent = '',
+  bypassCooldown = false,
+  skipLogWrite = false
+}) {
+  const sig = `${source}|${route}|${String(message).slice(0, 140)}`;
+  const now = Date.now();
+  if (!bypassCooldown) {
+    const lastSent = issueAlertCooldowns.get(sig);
+    if (lastSent && (now - lastSent) < ISSUE_ALERT_COOLDOWN_MS) {
+      return { deduplicated: true, sent: false, status: 'Deduplicated (Cooldown Active)' };
+    }
+    issueAlertCooldowns.set(sig, now);
+    if (issueAlertCooldowns.size > 200) {
+      const oldestKey = issueAlertCooldowns.keys().next().value;
+      if (oldestKey) issueAlertCooldowns.delete(oldestKey);
+    }
+  }
+
+  const istTime = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+  const clinicEmail = getClinicNotificationEmail();
+  const safeTitle = String(title).slice(0, 140);
+  const safeMsg = String(message).slice(0, 1000);
+  const safeDetails = String(details || '').slice(0, 2000);
+
+  const emailStatus = await sendClinicEmail({
+    to: clinicEmail,
+    subject: `[Jaya Dental Clinic ${severity}] ${safeTitle}`,
+    text: `Jaya Dental Clinic — Automated Issue Alert\n\nSeverity: ${severity}\nSource: ${source}\nTime (IST): ${istTime}\nRoute: ${route || 'N/A'}\nPage URL: ${pageUrl || 'https://jaya-dental-clinic.netlify.app'}\nError Message: ${safeMsg}\n\nTechnical Details:\n${safeDetails || 'None'}\n\nBrowser / Client: ${userAgent || 'Server Runtime'}`,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #fecdd3;border-radius:16px;overflow:hidden">
+        <div style="background:#800020;color:#fff;padding:18px 22px">
+          <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:0.85">Jaya Dental Clinic • Automated Issue Alert</div>
+          <h2 style="margin:4px 0 0;font-size:18px">${escapeHtml(severity)}: ${escapeHtml(safeTitle)}</h2>
+        </div>
+        <div style="padding:20px;color:#1f2937;font-size:13px;line-height:1.6">
+          <p style="margin:0 0 8px"><strong>Time (IST):</strong> ${escapeHtml(istTime)}</p>
+          <p style="margin:0 0 8px"><strong>Source:</strong> ${escapeHtml(source)}</p>
+          ${route ? `<p style="margin:0 0 8px"><strong>Route / Action:</strong> <code>${escapeHtml(route)}</code></p>` : ''}
+          ${pageUrl ? `<p style="margin:0 0 8px"><strong>Page URL:</strong> ${escapeHtml(pageUrl)}</p>` : ''}
+          <div style="margin:14px 0;padding:12px 14px;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;color:#881337">
+            <strong>Issue Summary:</strong><br>${escapeHtml(safeMsg)}
+          </div>
+          ${safeDetails ? `
+            <div style="margin:12px 0;padding:10px 12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;font-family:monospace;font-size:11px;white-space:pre-wrap;overflow-x:auto">${escapeHtml(safeDetails)}</div>
+          ` : ''}
+          <p style="font-size:11px;color:#6b7280;margin-top:14px">Client: ${escapeHtml(userAgent || 'Server Runtime')}</p>
+        </div>
+      </div>
+    `,
+    patientId: 'SYSTEM',
+    patientName: `System Alert (${source})`,
+    type: 'System Issue Alert Email',
+    skipLogWrite
+  });
+
+  return { deduplicated: false, ...emailStatus };
 }
 
 // ---------------------------------------------------------------------------
@@ -353,11 +472,37 @@ app.post('/api/settings/test-email', async (req, res) => {
   const result = await sendClinicEmail({
     to: targetEmail,
     subject: 'Jaya Dental Clinic — Live Email Notifications Verified',
-    text: `Hello Dr. K. Rama Lakshmi,\n\nYour Jaya Dental Clinic website email alerts are active. Every new patient registration and appointment booking will be emailed directly to ${targetEmail}.\n\nSite: https://jaya-dental-clinic.netlify.app`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #f0ccd3;border-radius:16px;overflow:hidden"><div style="background:#800020;color:#fff;padding:18px 22px"><h2 style="margin:0;font-size:18px">Jaya Dental Clinic — Email Active</h2></div><div style="padding:20px;color:#1f2937;font-size:14px"><p>Hello <strong>Dr. K. Rama Lakshmi</strong>,</p><p>Your website email notifications are now live. Every new patient registration and appointment booking will be sent directly to <strong>${targetEmail}</strong>.</p></div></div>`,
+    text: `Hello Dr. K. Rama Lakshmi,\n\nYour Jaya Dental Clinic website email alerts are active. Every new patient registration, appointment booking, and system issue alert will be emailed directly to ${targetEmail}.\n\nSite: https://jaya-dental-clinic.netlify.app`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #f0ccd3;border-radius:16px;overflow:hidden"><div style="background:#800020;color:#fff;padding:18px 22px"><h2 style="margin:0;font-size:18px">Jaya Dental Clinic — Email Active</h2></div><div style="padding:20px;color:#1f2937;font-size:14px"><p>Hello <strong>Dr. K. Rama Lakshmi</strong>,</p><p>Your website email notifications are now live. Every new patient registration, appointment booking, and system issue alert will be sent directly to <strong>${escapeHtml(targetEmail)}</strong>.</p></div></div>`,
     type: 'SMTP Test Email'
   });
   res.status(result.sent ? 200 : 400).json({ success: result.sent, emailStatus: result });
+});
+
+// Automatic & Manual Issue Reporting -> Emails Dentistrama@gmail.com
+app.post('/api/system/report-issue', async (req, res) => {
+  const { source, severity, title, message, route, pageUrl, details, manual } = req.body || {};
+  if (!message && !title) {
+    return res.status(400).json({ error: 'Issue description is required.' });
+  }
+
+  const emailStatus = await sendIssueAlertEmail({
+    source: source || (manual ? 'Doctor Console Report' : 'Frontend Web App'),
+    severity: severity || (manual ? 'Clinic Report' : 'Error'),
+    title: title || 'Clinic Web App Issue',
+    message: message || title,
+    route: route || '',
+    pageUrl: pageUrl || '',
+    details: details || '',
+    userAgent: req.headers['user-agent'] || '',
+    bypassCooldown: Boolean(manual)
+  });
+
+  res.json({
+    success: true,
+    deduplicated: Boolean(emailStatus.deduplicated),
+    emailStatus
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -867,6 +1012,65 @@ app.put('/api/portal/patient/:id/contact', (req, res) => {
 // MODULE 2: INTERACTIVE DIGITAL DENTAL CHART (ODONTOGRAM)
 // ---------------------------------------------------------------------------
 
+const FDI_PERMANENT_TEETH = [
+  '18','17','16','15','14','13','12','11','21','22','23','24','25','26','27','28',
+  '48','47','46','45','44','43','42','41','31','32','33','34','35','36','37','38'
+];
+const FDI_PRIMARY_TEETH = [
+  '55','54','53','52','51','61','62','63','64','65',
+  '85','84','83','82','81','71','72','73','74','75'
+];
+
+function computeDentalChartCounts(teethMap = {}, dentitionType = 'Permanent') {
+  const activeIds = dentitionType === 'Primary'
+    ? FDI_PRIMARY_TEETH
+    : dentitionType === 'Mixed'
+      ? [...FDI_PERMANENT_TEETH, ...FDI_PRIMARY_TEETH]
+      : FDI_PERMANENT_TEETH;
+
+  const findingConditions = new Set(['Caries', 'Extraction Required', 'Fracture', 'Other']);
+  const treatedConditions = new Set(['Existing Filling', 'Root Canal Treated', 'Crown', 'Bridge', 'Implant']);
+
+  const summary = {
+    dentitionType,
+    totalInArch: activeIds.length,
+    present: 0,
+    healthy: 0,
+    findings: 0,
+    treated: 0,
+    missing: 0,
+    markedTotal: 0,
+    byStatus: { Existing: 0, Planned: 0, Completed: 0 },
+    byCondition: {}
+  };
+
+  for (const num of activeIds) {
+    const rec = teethMap[num];
+    const cond = rec?.condition || 'Healthy';
+    const status = rec?.status || 'Existing';
+    summary.byCondition[cond] = (summary.byCondition[cond] || 0) + 1;
+
+    if (cond === 'Missing') {
+      summary.missing += 1;
+      summary.markedTotal += 1;
+      if (summary.byStatus[status] !== undefined) summary.byStatus[status] += 1;
+    } else {
+      summary.present += 1;
+      if (cond === 'Healthy') {
+        summary.healthy += 1;
+      } else {
+        summary.markedTotal += 1;
+        if (summary.byStatus[status] !== undefined) summary.byStatus[status] += 1;
+        if (findingConditions.has(cond)) summary.findings += 1;
+        else if (treatedConditions.has(cond)) summary.treated += 1;
+        else summary.findings += 1;
+      }
+    }
+  }
+
+  return summary;
+}
+
 // Get Active and Historical Dental Charts for Patient
 app.get('/api/dental-charts/:patientId', (req, res) => {
   const { patientId } = req.params;
@@ -875,11 +1079,17 @@ app.get('/api/dental-charts/:patientId', (req, res) => {
 
   // Sort charts by version descending
   allCharts.sort((a, b) => (b.version || 1) - (a.version || 1));
+  const activeChart = allCharts[0] || null;
+  const summaryCounts = computeDentalChartCounts(
+    activeChart?.teeth || {},
+    activeChart?.dentitionType || 'Permanent'
+  );
 
   res.json({
-    activeChart: allCharts[0] || null,
+    activeChart,
     historyCharts: allCharts,
-    toothHistories
+    toothHistories,
+    summaryCounts
   });
 });
 
@@ -931,7 +1141,8 @@ app.post('/api/dental-charts', (req, res) => {
     writeData('tooth_histories.json', histories);
   }
 
-  res.json({ success: true, chart: newChart });
+  const summaryCounts = computeDentalChartCounts(newChart.teeth, newChart.dentitionType);
+  res.json({ success: true, chart: newChart, summaryCounts });
 });
 
 // Get Individual Tooth History
@@ -2074,12 +2285,14 @@ app.delete('/api/patients/:id', (req, res) => {
   const [removed] = patients.splice(index, 1);
   writeData('patients.json', patients);
 
-  // Clean up associated notification logs for the deleted record if any
-  const notifs = readData('notification_logs.json');
-  const filteredNotifs = notifs.filter(n => n.patientId !== id);
-  if (filteredNotifs.length !== notifs.length) {
-    writeData('notification_logs.json', filteredNotifs);
-  }
+  // Clean up associated records for the deleted patient if any
+  ['notification_logs.json', 'dental_charts.json', 'tooth_histories.json'].forEach((file) => {
+    const rows = readData(file);
+    const filtered = rows.filter(r => r.patientId !== id);
+    if (filtered.length !== rows.length) {
+      writeData(file, filtered);
+    }
+  });
 
   res.json({ success: true, deletedId: removed.id });
 });
@@ -2152,6 +2365,23 @@ app.put('/api/appointments/:id', (req, res) => {
   apts[index] = { ...apts[index], ...req.body, updatedAt: new Date().toISOString() };
   writeData('appointments.json', apts);
   res.json({ success: true, appointment: apts[index] });
+});
+
+// Global Express Error Handler -> Automatically mails critical backend errors to Dentistrama@gmail.com
+app.use(async (err, req, res, next) => {
+  console.error('Unhandled Express API error:', err);
+  await sendIssueAlertEmail({
+    source: 'Backend Express API',
+    severity: 'Critical',
+    title: `Server Error on ${req.method} ${req.originalUrl}`,
+    message: err?.message || 'Unhandled server exception',
+    route: `${req.method} ${req.originalUrl}`,
+    details: err?.stack || '',
+    userAgent: req.headers?.['user-agent'] || ''
+  }).catch(() => {});
+
+  if (res.headersSent) return next(err);
+  return res.status(500).json({ error: 'An unexpected server error occurred. The clinic administrator has been notified by email.' });
 });
 
 // Single fallback route for SPA

@@ -1,6 +1,7 @@
-// Jaya Dental Clinic - API Client
+// Jaya Dental Clinic - API Client & Automatic Issue Reporter
 const API = {
   baseUrl: window.location.origin,
+  _reportedIssueCache: new Map(),
 
   async request(endpoint, options = {}) {
     const config = {
@@ -15,14 +16,66 @@ const API = {
     }
     try {
       const res = await fetch(`${this.baseUrl}${endpoint}`, config);
-      const data = await res.json();
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_) {
+        data = { error: `HTTP ${res.status} (Invalid JSON response)` };
+      }
       if (!res.ok) {
-        throw new Error(data.error || `HTTP ${res.status}`);
+        const err = new Error(data.error || `HTTP ${res.status}`);
+        err.status = res.status;
+        if (res.status >= 500 && endpoint !== '/api/system/report-issue') {
+          this.reportIssue({
+            source: 'API Request Failure',
+            severity: 'Error',
+            title: `API ${res.status} on ${endpoint}`,
+            message: err.message,
+            route: `${config.method || 'GET'} ${endpoint}`,
+            pageUrl: window.location.href
+          });
+        }
+        throw err;
       }
       return data;
     } catch (err) {
       console.error(`API Error [${endpoint}]:`, err);
+      if (!err.status && endpoint !== '/api/system/report-issue') {
+        this.reportIssue({
+          source: 'Frontend Network Error',
+          severity: 'Warning',
+          title: `Connection Error on ${endpoint}`,
+          message: err?.message || 'Network request failed',
+          route: `${config.method || 'GET'} ${endpoint}`,
+          pageUrl: window.location.href
+        });
+      }
       throw err;
+    }
+  },
+
+  // Automatic & Manual Issue Reporting -> Emails Dentistrama@gmail.com (5-min client dedupe)
+  async reportIssue(payload) {
+    try {
+      const sig = `${payload.source || ''}|${payload.route || ''}|${String(payload.message || '').slice(0, 120)}`;
+      const now = Date.now();
+      if (!payload.manual) {
+        const last = this._reportedIssueCache.get(sig);
+        if (last && (now - last) < 5 * 60 * 1000) return { deduplicated: true };
+        this._reportedIssueCache.set(sig, now);
+      }
+
+      const res = await fetch(`${this.baseUrl}/api/system/report-issue`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pageUrl: window.location.href,
+          ...payload
+        })
+      });
+      return await res.json().catch(() => ({ success: res.ok }));
+    } catch (_) {
+      return { success: false };
     }
   },
 
@@ -140,3 +193,31 @@ const API = {
     return this.request(`/api/portal/patient/${patientId}/contact`, { method: 'PUT', body: data });
   }
 };
+
+// Global Uncaught Browser Error & Promise Rejection Watcher -> Emails Clinic Automatically
+window.addEventListener('error', (event) => {
+  if (!event || !event.message) return;
+  if (String(event.message).includes('ResizeObserver')) return;
+  API.reportIssue({
+    source: 'Frontend JavaScript Runtime',
+    severity: 'Error',
+    title: 'Uncaught Browser Error',
+    message: event.message,
+    route: event.filename ? `${event.filename}:${event.lineno || 0}:${event.colno || 0}` : window.location.pathname,
+    details: event.error?.stack || ''
+  });
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  const reason = event?.reason;
+  const msg = reason?.message || String(reason || 'Unhandled promise rejection');
+  if (reason?.status && reason.status < 500) return; // Ignore expected validation/auth 4xx rejections
+  API.reportIssue({
+    source: 'Frontend Async Error',
+    severity: 'Error',
+    title: 'Unhandled Application Promise Rejection',
+    message: msg,
+    route: window.location.pathname,
+    details: reason?.stack || ''
+  });
+});

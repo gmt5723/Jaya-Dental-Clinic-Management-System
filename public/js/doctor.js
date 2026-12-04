@@ -1177,11 +1177,17 @@ const doctor = {
 
             <div class="p-3.5 bg-maroon-50 rounded-2xl border border-maroon-200 text-[11px] text-maroon-900 space-y-2">
               <div class="flex items-center justify-between flex-wrap gap-2">
-                <span><strong>Email Delivery Status:</strong> ${settings.smtpStatus?.configured ? '<span class="text-emerald-700 font-bold">● Live SMTP Connected</span>' : '<span class="text-amber-700 font-bold">● Needs SMTP_USER & SMTP_PASS in Netlify</span>'}</span>
-                <button type="button" onclick="doctor.sendTestEmail()" class="!min-h-0 px-3 py-1.5 rounded-lg bg-white border border-maroon-300 text-maroon-900 font-bold hover:bg-rose-50">
-                  Send Test Email
-                </button>
+                <span><strong>Email & Issue Alerts Status:</strong> ${settings.smtpStatus?.configured ? '<span class="text-emerald-700 font-bold">● Live SMTP Connected</span>' : '<span class="text-amber-700 font-bold">● Pending Gmail App Password (SMTP_PASS) in Netlify</span>'}</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="doctor.sendTestEmail()" class="!min-h-0 px-3 py-1.5 rounded-lg bg-white border border-maroon-300 text-maroon-900 font-bold hover:bg-rose-50">
+                    Send Test Email
+                  </button>
+                  <button type="button" onclick="doctor.openReportIssueModal()" class="!min-h-0 px-3 py-1.5 rounded-lg bg-rose-700 text-white font-bold hover:bg-rose-800">
+                    Report Issue
+                  </button>
+                </div>
               </div>
+              <div class="text-stone-600">Auto-mails <strong>${settings.smtpStatus?.recipientEmail || 'Dentistrama@gmail.com'}</strong> on Patient Registration, Appointment Booking, and any App / Server Issue.</div>
               <div><strong>Active Google Pay UPI:</strong> <span class="font-mono">${settings.providers?.upi?.vpa || 'dentistrama-1@okicici'}</span></div>
               <div><strong>Razorpay Gateway:</strong> <span class="font-mono">${settings.providers?.razorpay?.keyId || 'Configured'}</span></div>
             </div>
@@ -1233,5 +1239,46 @@ const doctor = {
     } catch (err) {
       UI.toast(err.message || 'Add SMTP_USER and SMTP_PASS (Gmail App Password) in Netlify Environment Variables to activate live emails.', 'warning', 5500);
     }
+  },
+
+  openReportIssueModal() {
+    UI.modal({
+      title: 'Report Clinic App Issue',
+      bodyHtml: `
+        <div class="space-y-3 text-xs">
+          <p class="text-stone-500">Any system error is automatically emailed to <strong>Dentistrama@gmail.com</strong>. You can also send a manual issue report below:</p>
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Issue Title *</label>
+            <input type="text" id="issue-title" placeholder="e.g. Issue with odontogram / payment / booking" class="w-full p-2.5 rounded-xl border border-stone-300 font-semibold">
+          </div>
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Details *</label>
+            <textarea id="issue-details" rows="3" placeholder="Describe what happened..." class="w-full p-2.5 rounded-xl border border-stone-300"></textarea>
+          </div>
+        </div>
+      `,
+      confirmText: 'Email Issue Report',
+      onConfirm: async () => {
+        const title = document.getElementById('issue-title').value.trim();
+        const message = document.getElementById('issue-details').value.trim();
+        if (!title || !message) {
+          UI.toast('Please enter both an issue title and details.', 'warning');
+          return true;
+        }
+        const res = await API.reportIssue({
+          manual: true,
+          source: 'Doctor Console Manual Report',
+          severity: 'Clinic Report',
+          title,
+          message,
+          route: `Doctor Tab: ${app.currentDoctorTab}`
+        });
+        if (res?.emailStatus?.sent) {
+          UI.toast(`Issue report emailed to ${res.emailStatus.recipient}`, 'success');
+        } else {
+          UI.toast(res?.emailStatus?.reason || 'Issue logged! Add Gmail App Password in Netlify to activate live email delivery.', 'info', 5000);
+        }
+      }
+    });
   }
 };

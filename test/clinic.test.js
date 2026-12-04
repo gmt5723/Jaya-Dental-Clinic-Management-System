@@ -241,8 +241,8 @@ async function runTests() {
       assert.strictEqual(approveRes.body.appointment.status, 'Confirmed');
     });
 
-    // 6. Digital Odontogram & Tooth History
-    await asyncTest('Odontogram: Dental chart diagnosis and individual tooth history preserved', async () => {
+    // 6. Digital Odontogram, Exact Tooth Counts & Tooth History
+    await asyncTest('Odontogram: Dental chart diagnosis, exact tooth counts, and tooth history preserved', async () => {
       const chartRes = await makeRequest('POST', '/api/dental-charts', {
         patientId: testPatientId,
         dentitionType: 'Permanent',
@@ -254,20 +254,53 @@ async function runTests() {
             condition: 'Caries',
             conditionCode: 'CAR',
             status: 'Planned',
-            surfaces: { mesial: false, distal: false, occlusal: true, buccal: false, lingual: false },
-            diagnosisNotes: 'Occlusal decay',
+            surfaces: { mesial: true, distal: false, occlusal: true, buccal: false, lingual: false },
+            diagnosisNotes: 'MO decay',
             recommendedTreatment: 'Composite filling'
+          },
+          '18': {
+            toothNumber: '18',
+            fdiName: 'Upper Right Third Molar (Wisdom)',
+            condition: 'Missing',
+            conditionCode: 'MIS',
+            status: 'Existing',
+            surfaces: { mesial: false, distal: false, occlusal: false, buccal: false, lingual: false }
+          },
+          '26': {
+            toothNumber: '26',
+            fdiName: 'Upper Left First Molar',
+            condition: 'Crown',
+            conditionCode: 'CRN',
+            status: 'Completed',
+            surfaces: { mesial: false, distal: false, occlusal: false, buccal: false, lingual: false }
           }
         },
         toothHistoryEntry: {
           toothNumber: '16',
           condition: 'Caries',
-          surfaces: ['occlusal'],
-          diagnosis: 'Occlusal decay',
+          surfaces: ['mesial', 'occlusal'],
+          diagnosis: 'MO decay',
           treatmentRecommended: 'Composite filling'
         }
       });
       assert.strictEqual(chartRes.status, 200);
+      const sc = chartRes.body.summaryCounts;
+      assert.strictEqual(sc.totalInArch, 32);
+      assert.strictEqual(sc.present, 31);
+      assert.strictEqual(sc.missing, 1);
+      assert.strictEqual(sc.findings, 1);
+      assert.strictEqual(sc.treated, 1);
+      assert.strictEqual(sc.healthy, 29);
+      assert.strictEqual(sc.markedTotal, 3);
+      assert.strictEqual(sc.byStatus.Planned, 1);
+      assert.strictEqual(sc.byStatus.Completed, 1);
+      assert.strictEqual(sc.byStatus.Existing, 1);
+
+      const getChartRes = await makeRequest('GET', `/api/dental-charts/${testPatientId}`);
+      assert.strictEqual(getChartRes.status, 200);
+      assert.strictEqual(getChartRes.body.summaryCounts.present, 31);
+      assert.strictEqual(getChartRes.body.activeChart.teeth['16'].surfaces.mesial, true);
+      assert.strictEqual(getChartRes.body.activeChart.teeth['16'].surfaces.occlusal, true);
 
       const histRes = await makeRequest('GET', `/api/tooth-history/${testPatientId}/16`);
       assert.strictEqual(histRes.status, 200);
@@ -379,6 +412,30 @@ async function runTests() {
       });
       const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'manifest.json'), 'utf8'));
       assert.strictEqual(manifest.display, 'standalone');
+    });
+
+    // 10. Automatic Issue Alerting & Deduplication
+    await asyncTest('System Alerts: Automatic issue reports email Dentistrama@gmail.com and deduplicate repeats', async () => {
+      const first = await makeRequest('POST', '/api/system/report-issue', {
+        source: 'Frontend Test',
+        severity: 'Error',
+        title: 'Test Diagnostic Issue',
+        message: 'Simulated odontogram glitch',
+        route: '/api/dental-charts'
+      });
+      assert.strictEqual(first.status, 200);
+      assert.strictEqual(first.body.deduplicated, false);
+      assert.strictEqual(first.body.emailStatus.recipient, 'Dentistrama@gmail.com');
+
+      const second = await makeRequest('POST', '/api/system/report-issue', {
+        source: 'Frontend Test',
+        severity: 'Error',
+        title: 'Test Diagnostic Issue',
+        message: 'Simulated odontogram glitch',
+        route: '/api/dental-charts'
+      });
+      assert.strictEqual(second.status, 200);
+      assert.strictEqual(second.body.deduplicated, true, 'Duplicate automated issue within cooldown must deduplicate');
     });
 
   } finally {
