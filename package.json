@@ -8,6 +8,7 @@
     "test": "node test/clinic.test.js"
   },
   "dependencies": {
+    "@netlify/database": "^2.0.4",
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "nodemailer": "^10.6.3",

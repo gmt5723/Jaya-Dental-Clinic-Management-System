@@ -82,11 +82,27 @@ const UI = {
     const confirmBtn = modalEl.querySelector('.confirm-modal');
     if (confirmBtn) {
       confirmBtn.onclick = async () => {
-        if (onConfirm) {
-          const keepOpen = await onConfirm(modalEl);
-          if (keepOpen) return;
+        if (confirmBtn.disabled) return;
+        const originalText = confirmBtn.innerHTML;
+        confirmBtn.disabled = true;
+        confirmBtn.classList.add('opacity-70', 'cursor-wait');
+        confirmBtn.innerHTML = 'Saving...';
+        try {
+          if (onConfirm) {
+            const keepOpen = await onConfirm(modalEl);
+            if (keepOpen) {
+              confirmBtn.disabled = false;
+              confirmBtn.classList.remove('opacity-70', 'cursor-wait');
+              confirmBtn.innerHTML = originalText;
+              return;
+            }
+          }
+          close();
+        } catch (err) {
+          confirmBtn.disabled = false;
+          confirmBtn.classList.remove('opacity-70', 'cursor-wait');
+          confirmBtn.innerHTML = originalText;
         }
-        close();
       };
     }
   },

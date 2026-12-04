@@ -162,7 +162,7 @@ const portal = {
                 <span>Jaya Dental Clinic • West Mambalam</span>
               </div>
               <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                Dr. K. Rama Lakshmi, <span class="text-rose-200 text-lg sm:text-2xl font-bold">BDS, MDS</span>
+                Dr. K. Rama Lakshmi, <span class="text-rose-200 text-lg sm:text-2xl font-bold">BDS</span>
               </h1>
               <p class="text-xs sm:text-sm text-rose-100/90 leading-relaxed max-w-2xl">
                 Chief Dental Surgeon & Specialist Prosthodontist. Painless Root Canals, Dental Implants, Helios 3D Digital Crowns, and SOL Diode Laser Care.
@@ -916,7 +916,7 @@ const portal = {
                 </div>
                 <div class="flex justify-between items-center">
                   <span class="text-stone-500">Doctor:</span>
-                  <span class="font-bold text-stone-900">Dr. K. Rama Lakshmi, BDS, MDS</span>
+                  <span class="font-bold text-stone-900">Dr. K. Rama Lakshmi, BDS</span>
                 </div>
                 ${this.bookingDraft.notes ? `
                   <div class="pt-2 border-t border-stone-200 text-stone-600 italic">Notes: "${this.bookingDraft.notes}"</div>

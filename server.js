@@ -3,11 +3,20 @@ const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { AsyncLocalStorage } = require('async_hooks');
 const QRCode = require('qrcode');
 const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Optional Netlify Database (Managed Postgres) runtime bridge
+let netlifyDb = null;
+const requestStore = new AsyncLocalStorage();
+
+app.configureNetlifyDatabase = function configureNetlifyDatabase(dbInstance) {
+  netlifyDb = dbInstance;
+};
 
 app.use(cors());
 app.use(express.json());
@@ -18,6 +27,91 @@ app.use('/api', (req, res, next) => {
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
   next();
+});
+
+// Persistent Postgres synchronization for Netlify Functions (loads fresh state per request,
+// commits all writes atomically to Postgres BEFORE sending the HTTP response)
+app.use('/api', async (req, res, next) => {
+  if (!netlifyDb) return next();
+
+  try {
+    const rows = await netlifyDb.sql`SELECT collection_name, payload FROM clinic_collections`;
+    const cache = new Map();
+    for (const row of rows) {
+      cache.set(row.collection_name, row.payload);
+    }
+
+    const ctx = { cache, dirty: new Map() };
+    let flushed = false;
+
+    const flushToDb = async () => {
+      if (flushed) return;
+      flushed = true;
+      if (ctx.dirty.size === 0) return;
+
+      for (const [collectionName, payload] of ctx.dirty.entries()) {
+        const serialized = JSON.stringify(payload);
+        await netlifyDb.sql`
+          INSERT INTO clinic_collections (collection_name, payload, updated_at)
+          VALUES (${collectionName}, ${serialized}::jsonb, NOW())
+          ON CONFLICT (collection_name)
+          DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
+        `;
+      }
+      ctx.dirty.clear();
+    };
+
+    const origJson = res.json.bind(res);
+    const origSend = res.send.bind(res);
+
+    res.json = (body) => {
+      if (flushed || ctx.dirty.size === 0) {
+        flushed = true;
+        return origJson(body);
+      }
+      flushToDb()
+        .then(() => origJson(body))
+        .catch((err) => {
+          console.error('Netlify Database commit failed (res.json):', err);
+          if (!res.headersSent) {
+            res.status(500);
+            origJson({ error: 'Failed to save changes to database. Please retry.' });
+          }
+        });
+      return res;
+    };
+
+    res.send = (body) => {
+      if (flushed || ctx.dirty.size === 0) {
+        flushed = true;
+        return origSend(body);
+      }
+      flushToDb()
+        .then(() => origSend(body))
+        .catch((err) => {
+          console.error('Netlify Database commit failed (res.send):', err);
+          if (!res.headersSent) {
+            res.status(500);
+            origJson({ error: 'Failed to save changes to database. Please retry.' });
+          }
+        });
+      return res;
+    };
+
+    requestStore.run(ctx, () => next());
+  } catch (err) {
+    console.error('Netlify Database load error:', err);
+    return res.status(503).json({ error: 'Clinic database temporarily unavailable. Please retry.' });
+  }
+});
+
+// Lightweight storage & health check endpoint
+app.get('/api/health', (req, res) => {
+  res.json({
+    ok: true,
+    storage: netlifyDb ? 'netlify-postgres' : 'local-json',
+    timestamp: new Date().toISOString()
+  });
 });
 
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -64,8 +158,29 @@ function normalizePhone(val) {
   return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
-// Helper to read JSON file safely
+// Helper to read JSON collection safely (Netlify Postgres in production, local JSON in dev/tests)
 function readData(filename) {
+  const ctx = requestStore.getStore();
+  if (ctx) {
+    if (ctx.cache.has(filename)) {
+      return JSON.parse(JSON.stringify(ctx.cache.get(filename)));
+    }
+    const bundled = path.join(BUNDLED_DATA_DIR, filename);
+    if (fs.existsSync(bundled)) {
+      try {
+        const raw = fs.readFileSync(bundled, 'utf8');
+        const parsed = JSON.parse(raw || '[]');
+        ctx.cache.set(filename, parsed);
+        return JSON.parse(JSON.stringify(parsed));
+      } catch (err) {
+        console.error(`Error reading bundled ${filename}:`, err);
+      }
+    }
+    const fallback = filename === 'settings.json' ? {} : [];
+    ctx.cache.set(filename, fallback);
+    return JSON.parse(JSON.stringify(fallback));
+  }
+
   const filePath = path.join(DATA_DIR, filename);
   try {
     if (!fs.existsSync(filePath)) {
@@ -86,8 +201,16 @@ function readData(filename) {
   }
 }
 
-// Helper to write JSON file safely (atomic write)
+// Helper to write JSON collection safely (atomic write to Postgres or local file)
 function writeData(filename, data) {
+  const ctx = requestStore.getStore();
+  if (ctx) {
+    const snapshot = JSON.parse(JSON.stringify(data));
+    ctx.cache.set(filename, snapshot);
+    ctx.dirty.set(filename, snapshot);
+    return true;
+  }
+
   const filePath = path.join(DATA_DIR, filename);
   const tempPath = `${filePath}.${Date.now()}.tmp`;
   try {
@@ -101,6 +224,19 @@ function writeData(filename, data) {
     } catch (_) {}
     return false;
   }
+}
+
+// Generate collision-safe sequential Patient ID (JDC-PAT-1001, JDC-PAT-1002, ...)
+function generateNextPatientId(patients) {
+  let maxNum = 1000;
+  for (const p of patients || []) {
+    const match = String(p?.id || '').match(/JDC-PAT-(\d+)/i);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (!Number.isNaN(num) && num > maxNum) maxNum = num;
+    }
+  }
+  return `JDC-PAT-${maxNum + 1}`;
 }
 
 // Quick unique ID generator
@@ -306,9 +442,8 @@ app.post('/api/portal/auth/register', async (req, res) => {
     return res.status(409).json({ error: 'An account already exists with this mobile number or email. Please log in.' });
   }
 
-  const nextNum = 1001 + patients.length;
   const newPatient = {
-    id: `JDC-PAT-${nextNum}`,
+    id: generateNextPatientId(patients),
     name: name.trim(),
     phone: phone.trim(),
     email: email ? email.trim() : '',
@@ -623,7 +758,7 @@ app.post('/api/portal/appointments/book', async (req, res) => {
       to: patient.email,
       subject: `Appointment Request Received — Jaya Dental Clinic (${preferredDate} at ${preferredTime})`,
       text: `Hello ${patient.name},\n\nThank you for booking with Dr. K. Rama Lakshmi at Jaya Dental Clinic.\n\nBooking Ref: ${newAppointment.id}\nDate: ${preferredDate}\nTime: ${preferredTime}\nService: ${newAppointment.reason}\n\nClinic Address: 21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai 600033\nHelpline: 9884065060`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #f0ccd3;border-radius:16px;overflow:hidden"><div style="background:#800020;color:#fff;padding:18px 22px"><h2 style="margin:0;font-size:18px">Appointment Confirmed — Jaya Dental Clinic</h2></div><div style="padding:20px;color:#1f2937;font-size:14px"><p>Hello <strong>${patient.name}</strong>,</p><p>Your appointment with <strong>Dr. K. Rama Lakshmi, BDS, MDS</strong> has been scheduled:</p><p><strong>Date:</strong> ${preferredDate} at ${preferredTime}<br><strong>Service:</strong> ${newAppointment.reason}<br><strong>Booking Ref:</strong> ${newAppointment.id}</p><p style="font-size:12px;color:#4b5563">21, Aryagowda Rd, West Mambalam, Chennai 600033 • Helpline: 9884065060</p></div></div>`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #f0ccd3;border-radius:16px;overflow:hidden"><div style="background:#800020;color:#fff;padding:18px 22px"><h2 style="margin:0;font-size:18px">Appointment Confirmed — Jaya Dental Clinic</h2></div><div style="padding:20px;color:#1f2937;font-size:14px"><p>Hello <strong>${patient.name}</strong>,</p><p>Your appointment with <strong>Dr. K. Rama Lakshmi, BDS</strong> has been scheduled:</p><p><strong>Date:</strong> ${preferredDate} at ${preferredTime}<br><strong>Service:</strong> ${newAppointment.reason}<br><strong>Booking Ref:</strong> ${newAppointment.id}</p><p style="font-size:12px;color:#4b5563">21, Aryagowda Rd, West Mambalam, Chennai 600033 • Helpline: 9884065060</p></div></div>`,
       patientId: patient.id,
       patientName: patient.name,
       type: 'Patient Booking Confirmation Email'
@@ -1713,7 +1848,7 @@ app.post('/api/doctor/auth/login', (req, res) => {
     success: true,
     doctor: {
       name: settings?.clinic?.doctor || 'Dr. K. Rama Lakshmi',
-      qualifications: settings?.clinic?.qualifications || 'BDS, MDS',
+      qualifications: settings?.clinic?.qualifications || 'BDS',
       role: 'Chief Dental Surgeon'
     }
   });
@@ -1864,13 +1999,12 @@ app.post('/api/patients', (req, res) => {
   }
 
   const patients = readData('patients.json');
-  const nextNum = 1000 + patients.length + 1;
-  const newId = `JDC-PAT-${nextNum}`;
+  const newId = generateNextPatientId(patients);
 
   const newPatient = {
     id: newId,
-    name,
-    phone,
+    name: String(name).trim(),
+    phone: String(phone).trim(),
     email: email || '',
     dob: dob || '',
     age: parseInt(age, 10) || 0,
@@ -1925,6 +2059,29 @@ app.put('/api/patients/:id', (req, res) => {
   patients[index] = { ...patients[index], ...req.body, updatedAt: new Date().toISOString() };
   writeData('patients.json', patients);
   res.json({ success: true, patient: patients[index] });
+});
+
+// Delete Patient
+app.delete('/api/patients/:id', (req, res) => {
+  const { id } = req.params;
+  const patients = readData('patients.json');
+  const index = patients.findIndex(p => p.id === id);
+
+  if (index === -1) {
+    return res.status(404).json({ error: 'Patient not found' });
+  }
+
+  const [removed] = patients.splice(index, 1);
+  writeData('patients.json', patients);
+
+  // Clean up associated notification logs for the deleted record if any
+  const notifs = readData('notification_logs.json');
+  const filteredNotifs = notifs.filter(n => n.patientId !== id);
+  if (filteredNotifs.length !== notifs.length) {
+    writeData('notification_logs.json', filteredNotifs);
+  }
+
+  res.json({ success: true, deletedId: removed.id });
 });
 
 // Appointments API

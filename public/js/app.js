@@ -206,7 +206,7 @@ const app = {
               <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-maroon-100 text-maroon-800 uppercase tracking-wider">
                 Clinic Infrastructure
               </span>
-              <span class="text-xs font-semibold text-stone-500">Dr. K. Rama Lakshmi, BDS, MDS</span>
+              <span class="text-xs font-semibold text-stone-500">Dr. K. Rama Lakshmi, BDS</span>
             </div>
             <h2 class="text-xl font-black text-stone-900 tracking-tight">Advanced Diagnostic & Surgical Scanning Equipments</h2>
             <p class="text-xs text-stone-500">
@@ -461,7 +461,7 @@ const app = {
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-maroon-100 text-maroon-900">Chief Specialist</span>
               </div>
               <p class="text-xs sm:text-sm font-bold text-maroon-800">
-                BDS, MDS (Prosthodontics, Crown & Bridge, Oral Implantology)
+                BDS (Prosthodontics, Crown & Bridge, Oral Implantology)
               </p>
               <p class="text-xs text-stone-500">
                 Chief Dental Surgeon • 14+ Years Experience • Reg. No: 3929 (TNDC)
@@ -485,7 +485,7 @@ const app = {
         <div class="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-4">
           <div class="border-b border-stone-100 pb-3">
             <h3 class="text-lg font-black text-stone-900 tracking-tight">Frequently Asked Questions — Dental Implants</h3>
-            <p class="text-xs text-stone-500">Answers by Dr. K. Rama Lakshmi, MDS (Oral Implantologist & Prosthodontist)</p>
+            <p class="text-xs text-stone-500">Answers by Dr. K. Rama Lakshmi, BDS (Oral Implantologist & Prosthodontist)</p>
           </div>
 
           <div class="space-y-3">
@@ -1073,9 +1073,10 @@ const app = {
           if (typeof doctor !== 'undefined' && doctor.authenticated) {
             await doctor.refreshAllData();
           }
-          app.selectPatientAndTab(res.patient.id, app.currentDoctorTab === 'home' ? 'patients' : app.currentDoctorTab);
+          await app.selectPatientAndTab(res.patient.id, app.currentDoctorTab === 'home' ? 'patients' : app.currentDoctorTab);
         } catch (e) {
           UI.toast(e.message || 'Registration failed', 'error');
+          return true;
         }
       }
     });

@@ -112,7 +112,7 @@ const pdfGen = {
               <span class="font-serif italic text-emerald-900 text-sm font-bold">Dr. K. Rama Lakshmi</span>
             </div>
             <div class="border-t border-stone-400 pt-1 text-[11px] text-stone-500">
-              Dr. K. Rama Lakshmi, BDS, MDS<br>Chief Dental Surgeon
+              Dr. K. Rama Lakshmi, BDS<br>Chief Dental Surgeon
             </div>
           </div>
 
@@ -151,7 +151,7 @@ const pdfGen = {
         <div class="flex items-start justify-between border-b-2 border-emerald-800 pb-4 mb-4">
           <div>
             <h1 class="text-xl font-black text-emerald-900 uppercase">Jaya Dental Clinic</h1>
-            <p class="text-xs font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS, MDS</p>
+            <p class="text-xs font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS</p>
             <p class="text-xs text-stone-500">Email: Dentistrama@gmail.com • Phone: 9884065060</p>
             <p class="text-[10px] text-stone-500">21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu 600033</p>
             <p class="text-[10px] text-emerald-800 font-medium"><a href="https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033" target="_blank" class="underline">Google Maps Directions</a> • Razorpay Verified</p>
@@ -217,7 +217,7 @@ const pdfGen = {
         <div class="flex items-start justify-between border-b-2 border-emerald-800 pb-4 mb-4">
           <div>
             <h1 class="text-xl font-black text-emerald-900 uppercase">Jaya Dental Clinic</h1>
-            <p class="text-xs font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS, MDS • Clinical Examination Report</p>
+            <p class="text-xs font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS • Clinical Examination Report</p>
             <p class="text-xs text-stone-500">Dentistrama@gmail.com • 9884065060 • 21, Aryagowda Rd, West Mambalam, Chennai 600033</p>
           </div>
           <div class="text-right text-xs text-stone-600">
@@ -287,7 +287,7 @@ const pdfGen = {
         <div class="flex items-start justify-between border-b-2 border-emerald-800 pb-6 mb-6">
           <div class="space-y-1">
             <h1 class="text-2xl font-black tracking-tight text-emerald-900 uppercase">Jaya Dental Clinic</h1>
-            <p class="text-sm font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS, MDS (Reg. No: 3929)</p>
+            <p class="text-sm font-bold text-stone-700">Dr. K. Rama Lakshmi, BDS (Reg. No: 3929)</p>
             <p class="text-xs text-stone-600">21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai 600033</p>
             <p class="text-xs text-stone-600">Email: Dentistrama@gmail.com • Helpline: 9884065060</p>
           </div>
