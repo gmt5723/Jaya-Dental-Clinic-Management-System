@@ -1,6 +1,7 @@
-# Jaya Dental Clinic — Comprehensive Clinic Management Platform & Secure Patient Portal
+# Jaya Dental Clinic — Management System & Secure Patient Portal
 
-**Chief Dental Surgeon:** Dr. K. Rama Lakshmi, BDS, MDS (Reg. No: 3929)  
+**Chief Dental Surgeon:** Dr. K. Rama Lakshmi, BDS (Tamil Nadu Dental Council Reg. No: 3929)  
+**Live Deployment:** https://jaya-dental-clinic.netlify.app  
 **Location:** 21, Aryagowda Rd, AGS Colony, Ramakrishnapuram, West Mambalam, Chennai, Tamil Nadu 600033  
 **Google Maps Location & Directions:** [View on Google Maps](https://maps.google.com/?q=21%2C+Aryagowda+Rd%2C+AGS+Colony%2C+Ramakrishnapuram%2C+West+Mambalam%2C+Chennai%2C+Tamil+Nadu+600033)  
 **Official Clinic Contact:** Dentistrama@gmail.com | +91 98840 65060  
@@ -9,9 +10,13 @@
 
 ## Overview
 
-A modern, responsive, touch-optimised clinic management platform and secure patient portal built specifically for **Dr. K. Rama Lakshmi's** dental practice.
+A mobile-first, installable Progressive Web App (PWA) combining a **Doctor Management Console** and a **Secure Patient Self-Booking Portal** built for **Jaya Dental Clinic**.
 
-Designed with a clean, light and bright aesthetic using a **white, ivory, mint and sage green** palette, rounded cards, high-contrast typography, and full responsiveness optimised for **iPad touch interaction** (minimum 44x44px touch targets).
+- **Frontend:** Responsive HTML5, Tailwind CSS (maroon, ivory, mint & white clinical theme), Lucide icons, PWA (`manifest.json` + service worker excluding `/api/*`), client-side PDF/print engine.
+- **Backend:** Node.js & Express API deployed as a **Netlify Functions v2** serverless handler (`netlify/functions/api.js`) with `Cache-Control: no-store` on all `/api/*` endpoints.
+- **Database:** **Netlify Database (Managed Postgres)** via `@netlify/database` with SQL migrations (`netlify/database/migrations/`) for persistent production storage, plus automatic local JSON fallback for offline development and automated testing.
+- **Payments:** Dynamic **Google Pay / UPI QR** generation (`qrcode`) and **Razorpay** Orders API + HMAC-SHA256 verification.
+- **Notifications & Monitoring:** **Nodemailer (Gmail SMTP)** alerts for new patient registrations, appointment bookings, patient booking confirmations, and automated rate-limited runtime/backend issue alerting.
 
 ---
 
@@ -116,7 +121,7 @@ The server will boot on `http://localhost:3000`.
 ```bash
 npm test
 ```
-Executes all 12 automated verification tests covering authentication, isolation, odontogram, estimates, billing separation, acceptance, follow-ups, deduplication, and persistence.
+Executes all 10 automated verification tests covering patient auth, appointment slot availability, portal isolation, doctor mobile console, odontogram live tooth counting & history, billing/UPI/Razorpay settlements, follow-ups with 24-hour deduplication, PWA assets, and automatic issue email alerting.
 
 ---
 
